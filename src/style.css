@@ -4,6 +4,8 @@
   :host {
     --timeline-height: 28px;
     --timeline-padding: 3px;
+    /* Distance between touching nodes; defaults to the track padding so all spacing is uniform */
+    --timeline-gap: var(--timeline-padding);
     --timeline-font: 12px/1 system-ui, sans-serif;
     --timeline-track-bg: light-dark(#eef0f3, #1f2329);
     --timeline-track-border: light-dark(#d4d8de, #343a42);
@@ -18,17 +20,18 @@
 
   [data-track] {
     box-sizing: border-box;
-    /* Inline padding equals half the height so the pill's round ends never cover nodes */
-    padding: var(--timeline-padding) calc(var(--timeline-height) / 2);
+    padding: var(--timeline-padding);
     border: 1px solid var(--timeline-track-border);
-    border-radius: 9999px;
+    /* Concentric with the nodes: outer radius = inner radius + padding + border */
+    border-radius: calc(var(--timeline-node-radius) + var(--timeline-padding) + 1px);
     background: var(--timeline-track-bg);
   }
 
   [data-lane] {
     position: relative;
     height: var(--timeline-height);
-    margin: 0;
+    /* Cancels the nodes' half-gap insets at the edges, so edge spacing stays equal to the track padding */
+    margin: 0 calc(var(--timeline-gap) / -2);
     padding: 0;
     list-style: none;
   }
@@ -36,18 +39,22 @@
   [data-timeline-node] {
     position: absolute;
     inset-block: 0;
-    left: calc(var(--start) / var(--span) * 100%);
-    width: calc((var(--end) - var(--start)) / var(--span) * 100%);
+    /* Each node gives up half a gap on both sides, so touching nodes end up exactly one gap apart.
+       Done in geometry, not borders: browsers snap border widths to device pixels (1.5px -> 1px). */
+    /* Clamped so a min-width node at the very end does not overflow the right padding */
+    left: min(
+      calc(var(--start) / var(--span) * 100% + var(--timeline-gap) / 2),
+      calc(100% - var(--timeline-gap) / 2 - 2px)
+    );
+    width: calc((var(--end) - var(--start)) / var(--span) * 100% - var(--timeline-gap));
     /* Zero-length nodes stay visible */
     min-width: 2px;
     box-sizing: border-box;
     display: flex;
     align-items: center;
     overflow: hidden;
-    /* Transparent gap separates touching nodes; unlike a track-coloured shadow it never paints over dense neighbours */
-    border-left: 1px solid transparent;
     border-radius: var(--timeline-node-radius);
-    background: var(--timeline-node-bg) padding-box;
+    background: var(--timeline-node-bg);
     color: var(--timeline-node-fg);
     container-type: inline-size;
   }

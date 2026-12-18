@@ -55,7 +55,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Touching elements',
-    note: 'Each node ends where the next starts; separated by a 1px transparent border.',
+    note: 'Each node ends where the next starts; separated by --timeline-gap (defaults to the track padding).',
     nodes: [
       { name: 'a', start: 0, end: 3 },
       { name: 'b', start: 3, end: 6 },
