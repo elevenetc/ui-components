@@ -1,0 +1,165 @@
+import type { TimelineNode } from '../src/index.ts';
+
+export interface DemoCase {
+  title: string;
+  note?: string;
+  nodes: TimelineNode[];
+  /** Inline style applied to the host, e.g. theme variable overrides. */
+  hostStyle?: string;
+}
+
+// Deterministic PRNG so the generated cases look the same on every reload
+function seededRandom(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1_664_525 + 1_013_904_223) % 2 ** 32;
+    return state / 2 ** 32;
+  };
+}
+
+function generateSequential(count: number, seed: number): TimelineNode[] {
+  const random = seededRandom(seed);
+  let cursor = 0;
+  return Array.from({ length: count }, (_, index) => {
+    const start = cursor + Math.floor(random() * 5);
+    const end = start + 1 + Math.floor(random() * 20);
+    cursor = end;
+    return { name: `node-${index}`, start, end };
+  });
+}
+
+const HOUR = 3_600_000;
+const epochBase = Date.UTC(2026, 11, 19, 9);
+
+export const demoCases: DemoCase[] = [
+  {
+    title: 'Basic example',
+    nodes: [
+      { name: 'foo', start: 0, end: 10 },
+      { name: 'bar', start: 12, end: 14 },
+      { name: 'hello', start: 16, end: 17 },
+      { name: 'world', start: 18, end: 20 },
+    ],
+  },
+  {
+    title: 'Single element',
+    note: 'Fills the whole track.',
+    nodes: [{ name: 'only', start: 5, end: 42 }],
+  },
+  {
+    title: 'Two elements on the sides',
+    nodes: [
+      { name: 'left', start: 0, end: 1 },
+      { name: 'right', start: 99, end: 100 },
+    ],
+  },
+  {
+    title: 'Touching elements',
+    note: 'Each node ends where the next starts; separated by a 1px transparent border.',
+    nodes: [
+      { name: 'a', start: 0, end: 3 },
+      { name: 'b', start: 3, end: 6 },
+      { name: 'c', start: 6, end: 9 },
+      { name: 'd', start: 9, end: 12 },
+    ],
+  },
+  {
+    title: 'Zero-length (point) elements',
+    note: 'start === end; kept visible with min-width.',
+    nodes: [
+      { name: 'p1', start: 0, end: 0 },
+      { name: 'range', start: 10, end: 30 },
+      { name: 'p2', start: 50, end: 50 },
+      { name: 'p3', start: 100, end: 100 },
+    ],
+  },
+  {
+    title: 'Single point',
+    note: 'Zero span; falls back to span = 1.',
+    nodes: [{ name: 'point', start: 7, end: 7 }],
+  },
+  {
+    title: 'Long names in narrow elements',
+    note: 'Labels are truncated with an ellipsis; full name in the tooltip.',
+    nodes: [
+      { name: 'a-very-long-node-name-that-does-not-fit', start: 0, end: 2 },
+      { name: 'another-extremely-verbose-label', start: 3, end: 4 },
+      { name: 'wide enough for this label', start: 5, end: 20 },
+    ],
+  },
+  {
+    title: 'Epoch milliseconds',
+    note: 'Absolute values ~1.8e12 are normalized to offsets before reaching CSS.',
+    nodes: [
+      { name: 'build', start: epochBase, end: epochBase + 2 * HOUR },
+      { name: 'test', start: epochBase + 2.5 * HOUR, end: epochBase + 4 * HOUR },
+      { name: 'deploy', start: epochBase + 5 * HOUR, end: epochBase + 5.5 * HOUR },
+    ],
+  },
+  {
+    title: 'Negative and fractional values',
+    nodes: [
+      { name: 'past', start: -10.5, end: -2.25 },
+      { name: 'now', start: -0.5, end: 0.5 },
+      { name: 'future', start: 3.75, end: 9 },
+    ],
+  },
+  {
+    title: 'Unsorted input',
+    note: 'Sorted by start before rendering (DOM order = time order).',
+    nodes: [
+      { name: 'third', start: 20, end: 30 },
+      { name: 'first', start: 0, end: 5 },
+      { name: 'second', start: 8, end: 15 },
+    ],
+  },
+  {
+    title: 'Overlapping elements (known limitation)',
+    note: 'Single lane only: overlapping nodes draw on top of each other.',
+    nodes: [
+      { name: 'outer', start: 0, end: 20 },
+      { name: 'inner', start: 5, end: 10 },
+      { name: 'tail', start: 15, end: 25 },
+    ],
+  },
+  {
+    title: 'Empty',
+    nodes: [],
+  },
+  {
+    title: '100 elements',
+    nodes: generateSequential(100, 1),
+  },
+  {
+    title: '10,000 elements',
+    note: 'Most nodes are sub-pixel and overlap at min-width; labels hidden by a container query.',
+    nodes: generateSequential(10_000, 2),
+  },
+  {
+    title: 'Custom theme via CSS variables',
+    hostStyle:
+      '--timeline-height: 40px; --timeline-node-bg: #e8590c; --timeline-node-fg: #fff; ' +
+      '--timeline-track-bg: #fff4e6; --timeline-track-border: #ffc078; --timeline-node-radius: 10px; ' +
+      '--timeline-font: 14px/1 Georgia, serif;',
+    nodes: [
+      { name: 'design', start: 0, end: 4 },
+      { name: 'build', start: 5, end: 12 },
+      { name: 'ship', start: 13, end: 15 },
+    ],
+  },
+  {
+    title: 'Dark scheme',
+    hostStyle: 'color-scheme: dark;',
+    nodes: [
+      { name: 'foo', start: 0, end: 10 },
+      { name: 'bar', start: 12, end: 14 },
+      { name: 'hello', start: 16, end: 17 },
+      { name: 'world', start: 18, end: 20 },
+    ],
+  },
+  {
+    title: 'Invalid input',
+    note: 'end < start: the element throws; the error is shown below.',
+    nodes: [{ name: 'broken', start: 10, end: 2 }],
+  },
+];

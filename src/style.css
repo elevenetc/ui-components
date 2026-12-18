@@ -44,11 +44,19 @@
     display: flex;
     align-items: center;
     overflow: hidden;
+    /* Transparent gap separates touching nodes; unlike a track-coloured shadow it never paints over dense neighbours */
+    border-left: 1px solid transparent;
     border-radius: var(--timeline-node-radius);
-    background: var(--timeline-node-bg);
-    /* Separates nodes that touch (end === next start) without changing their width */
-    box-shadow: inset 1px 0 0 var(--timeline-track-bg);
+    background: var(--timeline-node-bg) padding-box;
     color: var(--timeline-node-fg);
+    container-type: inline-size;
+  }
+
+  /* Too narrow for a readable label: show the bar only (full name stays in the tooltip) */
+  @container (max-width: 24px) {
+    [data-label] {
+      display: none;
+    }
   }
 
   [data-label] {

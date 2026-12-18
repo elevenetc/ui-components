@@ -4,22 +4,16 @@
     <meta charset="UTF-8" />
     <title>timeline-view demo</title>
     <style>
-      body { margin: 40px; font-family: system-ui, sans-serif; }
+      body { margin: 40px; max-width: 1100px; font-family: system-ui, sans-serif; color: #222; }
+      section { margin-bottom: 28px; }
+      h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+      .meta { margin: 6px 0 0; font-size: 12px; color: #777; }
+      .meta.error { color: #c92a2a; }
     </style>
   </head>
   <body>
-    <timeline-view id="timeline"></timeline-view>
-
-    <script type="module">
-      import { defineTimelineElement } from './src/index.ts';
-
-      defineTimelineElement();
-      document.getElementById('timeline').nodes = [
-        { name: 'foo', start: 0, end: 10 },
-        { name: 'bar', start: 12, end: 14 },
-        { name: 'hello', start: 16, end: 17 },
-        { name: 'world', start: 18, end: 20 },
-      ];
-    </script>
+    <h1>timeline-view</h1>
+    <div id="cases"></div>
+    <script type="module" src="./demo/main.ts"></script>
   </body>
 </html>

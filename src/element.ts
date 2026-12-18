@@ -29,7 +29,7 @@ export class TimelineElement extends HTMLElement {
     if (canAdoptStyleSheets) {
       this.#root.adoptedStyleSheets = [getSharedSheet()];
     }
-    this.#render();
+    this.#render(this.#nodes);
   }
 
   connectedCallback(): void {
@@ -46,13 +46,15 @@ export class TimelineElement extends HTMLElement {
   }
 
   set nodes(nodes: readonly TimelineNode[]) {
+    // Render first: invalid input throws and leaves the previous state intact
+    this.#render(nodes);
     this.#nodes = nodes;
-    this.#render();
   }
 
-  #render(): void {
+  #render(nodes: readonly TimelineNode[]): void {
+    const html = renderTimelineHtml(layoutTimeline(nodes));
     const styleFallback = canAdoptStyleSheets ? '' : `<style>${css}</style>`;
-    this.#root.innerHTML = styleFallback + renderTimelineHtml(layoutTimeline(this.#nodes));
+    this.#root.innerHTML = styleFallback + html;
   }
 }
 
