@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>timeline-view demo</title>
+    <style>
+      body { margin: 40px; font-family: system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <timeline-view id="timeline"></timeline-view>
+
+    <script type="module">
+      import { defineTimelineElement } from './src/index.ts';
+
+      defineTimelineElement();
+      document.getElementById('timeline').nodes = [
+        { name: 'foo', start: 0, end: 10 },
+        { name: 'bar', start: 12, end: 14 },
+        { name: 'hello', start: 16, end: 17 },
+        { name: 'world', start: 18, end: 20 },
+      ];
+    </script>
+  </body>
+</html>

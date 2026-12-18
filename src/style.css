@@ -1,0 +1,60 @@
+@layer base, theme, unsafe;
+
+@layer base {
+  :host {
+    --timeline-height: 28px;
+    --timeline-padding: 3px;
+    --timeline-font: 12px/1 system-ui, sans-serif;
+    --timeline-track-bg: light-dark(#eef0f3, #1f2329);
+    --timeline-track-border: light-dark(#d4d8de, #343a42);
+    --timeline-node-bg: light-dark(#4c7cf0, #3d6ad6);
+    --timeline-node-fg: light-dark(#ffffff, #f5f7fa);
+    --timeline-node-radius: 4px;
+
+    display: block;
+    color-scheme: light dark;
+    font: var(--timeline-font);
+  }
+
+  [data-track] {
+    box-sizing: border-box;
+    /* Inline padding equals half the height so the pill's round ends never cover nodes */
+    padding: var(--timeline-padding) calc(var(--timeline-height) / 2);
+    border: 1px solid var(--timeline-track-border);
+    border-radius: 9999px;
+    background: var(--timeline-track-bg);
+  }
+
+  [data-lane] {
+    position: relative;
+    height: var(--timeline-height);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-timeline-node] {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--start) / var(--span) * 100%);
+    width: calc((var(--end) - var(--start)) / var(--span) * 100%);
+    /* Zero-length nodes stay visible */
+    min-width: 2px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    border-radius: var(--timeline-node-radius);
+    background: var(--timeline-node-bg);
+    /* Separates nodes that touch (end === next start) without changing their width */
+    box-shadow: inset 1px 0 0 var(--timeline-track-bg);
+    color: var(--timeline-node-fg);
+  }
+
+  [data-label] {
+    padding-inline: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
