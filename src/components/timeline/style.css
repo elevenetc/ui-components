@@ -633,11 +633,13 @@
       calc(100% - var(--timeline-cursor-width))
     );
     width: var(--timeline-cursor-width);
-    background: var(--timeline-cursor-hover);
+    --cursor-color: var(--timeline-cursor-hover);
+    /* Fades in from the top, peaks near the bottom, then fades out quickly */
+    background: linear-gradient(to bottom, transparent 0%, var(--cursor-color) 90%, transparent 100%);
   }
 
   [data-state='pinned'] [data-cursor] {
-    background: var(--timeline-cursor-pinned);
+    --cursor-color: var(--timeline-cursor-pinned);
     /* Clickable to release; the layer itself stays transparent to the pointer */
     pointer-events: auto;
     cursor: pointer;
@@ -673,8 +675,10 @@
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    padding-left: 3px;
-    border-left: 1px solid var(--timeline-ruler-line);
+    /* 1px mark drawn as a background so it can fade like the time cursor; padding keeps the old border's 1px */
+    padding-left: 4px;
+    background: linear-gradient(to bottom, transparent 0%, var(--timeline-ruler-line) 50%, transparent 100%) left /
+      1px 100% no-repeat;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
