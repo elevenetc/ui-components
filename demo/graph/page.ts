@@ -24,7 +24,13 @@ function renderCase(demoCase: DemoCase): HTMLElement {
       : 'Search: type in the field next to the zoom buttons';
   };
   graph.addEventListener('searchchange', showSearch);
-  section.append(graph, meta);
+  const selection = document.createElement('p');
+  selection.className = 'meta';
+  const showSelection = (): void => {
+    selection.textContent = graph.selectedNode === null ? 'Node: click to select' : `Selected node: "${graph.selectedNode}"`;
+  };
+  graph.addEventListener('nodeselect', showSelection);
+  section.append(graph, meta, selection);
   if (!demoCase.hideSearch) section.append(search);
 
   const startedAt = performance.now();
@@ -32,8 +38,11 @@ function renderCase(demoCase: DemoCase): HTMLElement {
     graph.spec = demoCase.spec;
     if (demoCase.data) graph.data = demoCase.data;
     if (demoCase.searchQuery) graph.searchQuery = demoCase.searchQuery;
+    if (demoCase.selectedNode) graph.selectedNode = demoCase.selectedNode;
+    if (demoCase.highlight) graph.highlight = demoCase.highlight;
     if (demoCase.fit) graph.fit();
     showSearch();
+    showSelection();
     const elapsed = (performance.now() - startedAt).toFixed(1);
     const nodes = graph.spec.groups.reduce((sum, group) => sum + group.nodes.length, 0);
     const edges = graph.spec.edges?.length ?? 0;

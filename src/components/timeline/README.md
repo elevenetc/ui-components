@@ -34,6 +34,7 @@ document.body.append(timeline);
 | `hideSearch` (`hide-search` attribute) | Hides the search field, e.g. when another component owns the search and sets `searchQuery` |
 | `highlight`                  | `'default'` or `'heatmap'`. Node colouring, also picked in the Highlight dropdown. See [Highlight](#highlight) |
 | `highlightchange` event      | `detail: { highlight }`. Fired when the user picks a mode in the dropdown                |
+| `hideHighlight` (`hide-highlight` attribute) | Hides the Highlight dropdown, e.g. when another component owns it and sets `highlight` |
 
 ### Times
 

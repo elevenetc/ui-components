@@ -153,7 +153,7 @@ describe('applyGraphData', () => {
   });
 });
 
-describe('node colour and selection', () => {
+describe('node colour and duration heat', () => {
   const spec: GraphSpec = {
     groups: [
       { id: 'g', col: 0, row: 0, color: '#123456', nodes: ['plain', { id: 'own', color: 'red' }] },
@@ -168,10 +168,18 @@ describe('node colour and selection', () => {
     expect(placed.none!.color).toBeUndefined();
   });
 
-  it('marks selected nodes from data', () => {
-    const placed = nodes(applyGraphData(layoutGraph(spec), { nodes: { plain: { selected: true } } }));
-    expect(placed.plain!.selected).toBe(true);
-    expect(placed.own!.selected).toBe(false);
+  it('turns data durations into heat between the shortest (0) and the longest (1), ignoring unknown ids', () => {
+    const placed = nodes(
+      applyGraphData(layoutGraph(spec), { nodes: { plain: { duration: 10 }, own: { duration: 30 }, none: {}, nope: { duration: 1000 } } })
+    );
+    expect(placed.plain!.heat).toBe(0);
+    expect(placed.own!.heat).toBe(1);
+    expect(placed.none!.heat).toBeUndefined();
+  });
+
+  it('gives every node heat 0 when all durations are equal', () => {
+    const placed = nodes(applyGraphData(layoutGraph(spec), { nodes: { plain: { duration: 5 }, own: { duration: 5 } } }));
+    expect([placed.plain!.heat, placed.own!.heat]).toEqual([0, 0]);
   });
 
   it('throws on colours that are blank or could leak out of the inline style', () => {
@@ -181,8 +189,8 @@ describe('node colour and selection', () => {
     expect(() => layoutGraph({ groups: [{ id: 'g', col: 0, row: 0, nodes: [{ id: 'a', color: 'red; top: 0' }] }] })).toThrow(
       '"a": color must be a CSS colour string'
     );
-    expect(() => applyGraphData(layoutGraph(spec), { nodes: { plain: { selected: 'yes' as never } } })).toThrow(
-      'Data node "plain": selected must be a boolean'
+    expect(() => applyGraphData(layoutGraph(spec), { nodes: { plain: { duration: -1 } } })).toThrow(
+      'Data node "plain": duration must be a non-negative finite number'
     );
   });
 });

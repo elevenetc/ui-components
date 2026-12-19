@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphSpec } from '../../src/components/graph/index.ts';
-import { flowGraphData, flowTimeline, nodeIdAt, type FlowEvent } from './flow.ts';
+import { flowGraphData, flowTimeline, nodeIdAt, refOf, type FlowEvent } from './flow.ts';
 
 const spec: GraphSpec = {
   groups: [
@@ -39,6 +39,9 @@ describe('flowTimeline', () => {
     expect(nodeIdAt(flow, { track: 1, index: 0 })).toBe('done');
     expect(nodeIdAt(flow, { track: 5, index: 0 })).toBeNull();
     expect(nodeIdAt(flow, null)).toBeNull();
+    expect(refOf(flow, 'check')).toEqual({ track: 0, index: 1 });
+    expect(refOf(flow, 'skipped')).toBeNull();
+    expect(refOf(flow, null)).toBeNull();
   });
 
   it('throws on an event for an unknown node', () => {
@@ -47,28 +50,22 @@ describe('flowTimeline', () => {
 });
 
 describe('flowGraphData', () => {
-  it('leaves every event stateless so it keeps the group colour, dims the rest and labels edges with the wait', () => {
+  it('leaves events stateless so they keep the group colour, adds durations, dims the rest and labels edges with the wait', () => {
     const data = flowGraphData(spec, events);
     expect(data.missing).toBe('dim');
-    expect(['start', 'check', 'done'].map((id) => data.nodes?.[id]?.state)).toEqual([undefined, undefined, undefined]);
-    expect(data.nodes?.skipped).toBeUndefined();
-    expect(data.nodes?.start?.tooltip).toBe('start: 0:00 – 0:04');
-    expect(data.edges).toEqual({
-      'start->check': { label: 'wait 0:01' },
-      'check->done': { label: 'wait 0:12' },
+    expect(data.nodes).toEqual({
+      start: { duration: 4, tooltip: 'start: 0:00 – 0:04' },
+      check: { duration: 3, tooltip: 'check: 0:05 – 0:08' },
+      done: { duration: 10, tooltip: 'done: 0:20 – 0:30' },
     });
+    expect(data.edges).toEqual({ 'start->check': { label: 'wait 0:01' }, 'check->done': { label: 'wait 0:12' } });
   });
 
-  it('replays up to the pinned time: later events are absent, a running one says so in the tooltip', () => {
-    const data = flowGraphData(spec, events, { time: 6, selected: null });
-    expect(Object.keys(data.nodes ?? {}).sort()).toEqual(['check', 'start']);
-    expect(flowGraphData(spec, events, { time: 25, selected: null }).nodes?.done?.tooltip).toBe(
-      'done: 0:20 – 0:30 (running)'
-    );
-  });
-
-  it('marks only the selected node', () => {
-    const data = flowGraphData(spec, events, { time: null, selected: 'done' });
-    expect(data.nodes).toMatchObject({ start: { selected: false }, check: { selected: false }, done: { selected: true } });
+  it('replays up to the pinned time: later events are muted but keep their duration, running ones say so', () => {
+    const data = flowGraphData(spec, events, 6);
+    expect(data.nodes?.done).toMatchObject({ state: 'muted', duration: 10 });
+    expect(data.nodes?.check?.state).toBeUndefined();
+    expect(Object.keys(data.edges ?? {})).toEqual(['start->check']);
+    expect(flowGraphData(spec, events, 25).nodes?.done).toEqual({ duration: 10, tooltip: 'done: 0:20 – 0:30 (running)' });
   });
 });

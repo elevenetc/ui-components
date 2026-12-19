@@ -57,6 +57,14 @@
     --graph-search-border: var(--graph-border);
     --graph-node-match-ring: light-dark(#f59f00, #ffd43b);
     --graph-dimmed-opacity: 0.3;
+    --graph-select-width: var(--graph-search-width);
+
+    /* Heat-map highlight: shortest duration (cold) -> mid -> longest (hot) */
+    --graph-heatmap-cold: light-dark(#2f9e44, #37b24d);
+    --graph-heatmap-mid: light-dark(#f08c00, #f59f00);
+    --graph-heatmap-hot: light-dark(#e03131, #f03e3e);
+    /* The default match ring is amber, invisible on mid-heat nodes: blue is outside the green-red scale */
+    --graph-heatmap-match-ring: light-dark(#1c7ed6, #4dabf7);
 
     display: block;
     color-scheme: light dark;
@@ -115,8 +123,52 @@
     }
   }
 
-  :host([hide-search]) [data-search] {
+  :host([hide-search]) [data-search],
+  :host([hide-highlight]) [data-highlight-field] {
     display: none;
+  }
+
+  /* Wraps the select: a select can't hold the chevron pseudo-element, and the native arrow sits flush to the edge */
+  [data-highlight-field] {
+    flex: 0 1 var(--graph-select-width);
+    min-width: 0;
+    position: relative;
+    display: flex;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      width: 5px;
+      height: 5px;
+      border-right: 1.5px solid var(--graph-edge-label-fg);
+      border-bottom: 1.5px solid var(--graph-edge-label-fg);
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+  }
+
+  [data-highlight] {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    height: var(--graph-control-size);
+    margin: 0;
+    padding: 0 26px 0 8px;
+    appearance: none;
+    border: 1px solid var(--graph-search-border);
+    border-radius: 4px;
+    background: var(--graph-search-bg);
+    /* Muted like the search placeholder: the mode is a secondary control */
+    color: var(--graph-edge-label-fg);
+    font: var(--graph-font);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--graph-accent);
+      outline-offset: -1px;
+    }
   }
 
   [data-viewport] {
@@ -302,6 +354,14 @@
     }
   }
 
+  [data-node] {
+    cursor: pointer;
+  }
+
+  [data-node]:hover:not([data-selected]) {
+    box-shadow: 0 0 0 2px color-mix(in lab, var(--graph-node-selected-ring) 25%, transparent);
+  }
+
   [data-node][data-selected] {
     box-shadow: 0 0 0 2px var(--graph-node-selected-ring);
 
@@ -346,6 +406,27 @@
   }
 
   /* Search: matches get a ring, the rest fade out; edges stay only between two matches */
+  /* After colours and states: the heat wins, except on muted nodes (what did not happen stays dimmed).
+     --heat (0..1) is rendered on every node with a duration, so switching needs no re-render.
+     Two segments: cold -> mid over the first half, then -> hot; a direct cold/hot mix turns muddy in the middle. */
+  [data-highlight-mode='heatmap'] {
+    --graph-node-match-ring: var(--graph-heatmap-match-ring);
+
+    & [data-node][data-heat]:not([data-state='muted']) {
+      --node-bg: color-mix(
+        in oklch,
+        var(--graph-heatmap-hot) calc(clamp(0, var(--heat, 0) * 2 - 1, 1) * 100%),
+        color-mix(in oklch, var(--graph-heatmap-mid) calc(clamp(0, var(--heat, 0) * 2, 1) * 100%), var(--graph-heatmap-cold))
+      );
+      --node-border: color-mix(in lab, var(--node-bg), black 20%);
+      --node-fg: var(--graph-node-colored-fg);
+
+      &[data-selected] {
+        background: color-mix(in lab, var(--node-bg), black 22%);
+      }
+    }
+  }
+
   [data-searching] {
     & [data-node][data-match]:not([data-selected]) {
       box-shadow: 0 0 0 2px var(--graph-node-match-ring);

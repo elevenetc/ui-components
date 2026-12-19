@@ -1,7 +1,7 @@
 import { defineGraphElement } from '../../src/components/graph/index.ts';
 import { defineTimelineElement } from '../../src/components/timeline/index.ts';
 import { demoCases, type DemoCase } from './cases.ts';
-import { flowGraphData, flowTimeline, nodeIdAt, type FlowFocus } from './flow.ts';
+import { flowGraphData, flowTimeline, nodeIdAt, refOf } from './flow.ts';
 
 defineGraphElement();
 defineTimelineElement();
@@ -21,8 +21,9 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   const status = document.createElement('p');
 
   graph.append(slotTitle(demoCase.title));
-  // One search for both: the graph's field drives the timeline, whose own field is hidden
+  // One search and one highlight dropdown for both: the graph's controls drive the timeline, whose own are hidden
   timeline.hideSearch = true;
+  timeline.hideHighlight = true;
   timeline.details = true;
   timeline.append(slotTitle('Events'));
   timeline.style.marginTop = '12px';
@@ -32,25 +33,38 @@ function renderCase(demoCase: DemoCase): HTMLElement {
 
   try {
     const flow = flowTimeline(demoCase.spec, demoCase.events);
-    const focus = (): FlowFocus => ({ time: timeline.selectedTime, selected: nodeIdAt(flow, timeline.selectedNode) });
-    const sync = (): void => {
-      const current = focus();
-      graph.data = flowGraphData(demoCase.spec, demoCase.events, current);
+    const showStatus = (): void => {
       status.textContent = [
-        current.selected ? `Selected: ${current.selected}` : 'Click a timeline node to highlight it in the graph',
-        current.time === null ? 'click the ruler to replay up to a time' : 'replaying up to the pinned time',
+        graph.selectedNode ? `Selected: ${graph.selectedNode}` : 'Click a node in either view to select it in both',
+        timeline.selectedTime === null ? 'click the ruler to replay up to a time' : 'replaying up to the pinned time',
       ].join(' · ');
+    };
+    const replay = (): void => {
+      graph.data = flowGraphData(demoCase.spec, demoCase.events, timeline.selectedTime);
+      showStatus();
     };
 
     graph.spec = demoCase.spec;
     timeline.tracks = flow.tracks;
-    sync();
+    replay();
     graph.fit();
-    timeline.addEventListener('nodeselect', sync);
-    timeline.addEventListener('timeselect', sync);
+    timeline.addEventListener('timeselect', replay);
+    // Selection both ways. The events fire only on user action, so setting the other side doesn't echo back.
+    // A graph node without an event (the path not taken) clears the timeline selection.
+    timeline.addEventListener('nodeselect', () => {
+      graph.selectedNode = nodeIdAt(flow, timeline.selectedNode);
+      showStatus();
+    });
+    graph.addEventListener('nodeselect', () => {
+      timeline.selectedNode = refOf(flow, graph.selectedNode);
+      showStatus();
+    });
     // Graph labels are the timeline node names, so the same query matches the same events in both
     graph.addEventListener('searchchange', () => {
       timeline.searchQuery = graph.searchQuery;
+    });
+    graph.addEventListener('highlightchange', () => {
+      timeline.highlight = graph.highlight;
     });
     meta.textContent = [demoCase.note, `${demoCase.events.length} events, ${flow.tracks.length} tracks`].filter(Boolean).join(' · ');
   } catch (error) {

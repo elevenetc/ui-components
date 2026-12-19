@@ -82,11 +82,13 @@ function renderNode(node: PlacedNode): string {
       : `<span data-badge${node.badge.color === undefined ? '' : ` style="--graph-badge-bg:${escapeHtml(node.badge.color)}"`}>` +
         `${escapeHtml(node.badge.text)}</span>`;
   const color = node.color === undefined ? '' : `;--node-color:${escapeHtml(node.color)}`;
+  // Always rendered, so switching to the heat-map is a CSS-only change
+  const heat = node.heat === undefined ? '' : `;--heat:${Math.round(node.heat * 1000) / 1000}`;
   return (
     `<li data-node="${escapeHtml(node.id)}"${stateAttribute(node.state)}` +
-    `${node.color === undefined ? '' : ' data-colored'}${node.selected ? ' data-selected' : ''} ` +
+    `${node.color === undefined ? '' : ' data-colored'}${node.heat === undefined ? '' : ' data-heat'} ` +
     `title="${escapeHtml(node.tooltip ?? node.label)}" ` +
-    `style="left:${x}px;top:${y}px;width:${width}px;height:${height}px${color}">` +
+    `style="left:${x}px;top:${y}px;width:${width}px;height:${height}px${color}${heat}">` +
     `<span data-label>${label}</span>${badge}` +
     `</li>`
   );

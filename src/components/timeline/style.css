@@ -382,7 +382,8 @@
     }
   }
 
-  :host([hide-search]) [data-search] {
+  :host([hide-search]) [data-search],
+  :host([hide-highlight]) [data-highlight-field] {
     display: none;
   }
 

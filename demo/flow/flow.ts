@@ -12,15 +12,6 @@ export interface FlowEvent {
   metadata?: Record<string, string>;
 }
 
-/** What the timeline currently points at; drives the graph overlay. */
-export interface FlowFocus {
-  /** Pinned time cursor: events that start later are not shown yet. */
-  time: number | null;
-  selected: string | null;
-}
-
-export const NO_FOCUS: FlowFocus = { time: null, selected: null };
-
 export interface FlowTimeline {
   tracks: TimelineTrack[];
   /** Graph node id of every timeline node, `[track][index]`. */
@@ -70,33 +61,42 @@ export function nodeIdAt(timeline: FlowTimeline, ref: NodeRef | null): string | 
   return ref === null ? null : (timeline.nodeIds[ref.track]?.[ref.index] ?? null);
 }
 
-function happened(event: FlowEvent, time: number | null): boolean {
-  return time === null || event.start <= time;
+/** Timeline position of a graph node's event; `null` when the node has no event. */
+export function refOf(timeline: FlowTimeline, id: string | null): NodeRef | null {
+  if (id === null) return null;
+  for (const [track, ids] of timeline.nodeIds.entries()) {
+    const index = ids.indexOf(id);
+    if (index !== -1) return { track, index };
+  }
+  return null;
 }
 
-// No state, so every event keeps its group colour, like the timeline track
-function nodeData(event: FlowEvent, focus: FlowFocus, origin: number): GraphNodeData {
-  const running = focus.time !== null && focus.time < event.end;
+// No state for an event that happened, so it keeps its group colour like the timeline track. Events after the
+// pinned time are muted but keep their duration, so the heat-map range matches the timeline's (all events)
+function nodeData(event: FlowEvent, time: number | null, origin: number): GraphNodeData {
+  const pending = time !== null && time < event.start;
+  const running = time !== null && !pending && time < event.end;
   const span = `${formatDuration(event.start - origin)} – ${formatDuration(event.end - origin)}`;
   return {
-    selected: event.node === focus.selected,
+    ...(pending ? { state: 'muted' } : {}),
+    duration: event.end - event.start,
     tooltip: `${event.node}: ${span}${running ? ' (running)' : ''}`,
   };
 }
 
 /**
- * Graph overlay for a run seen through the timeline focus. Nodes that happened keep their group colour (the
- * timeline selection gets a ring), the rest are dimmed;
- * an edge between two events that happened is labelled with the wait between them (source end → target start).
+ * Graph overlay for a run, replayed up to a pinned time (`null`: the whole run). Events that happened keep their group
+ * colour, later ones are muted and nodes without an event are dimmed. Every event carries its duration for the heat-map.
+ * An edge between two events that happened is labelled with the wait between them (source end → target start).
  */
-export function flowGraphData(spec: GraphSpec, events: readonly FlowEvent[], focus: FlowFocus = NO_FOCUS): GraphData {
+export function flowGraphData(spec: GraphSpec, events: readonly FlowEvent[], time: number | null = null): GraphData {
   const origin = Math.min(...events.map((event) => event.start));
-  const visible = new Map(events.filter((event) => happened(event, focus.time)).map((event) => [event.node, event]));
-  const nodes = Object.fromEntries([...visible.values()].map((event) => [event.node, nodeData(event, focus, origin)]));
+  const nodes = Object.fromEntries(events.map((event) => [event.node, nodeData(event, time, origin)]));
+  const happened = new Map(events.filter((event) => time === null || event.start <= time).map((event) => [event.node, event]));
   const edges: Record<string, GraphEdgeData> = {};
   for (const edge of spec.edges ?? []) {
-    const from = visible.get(edge.from);
-    const to = visible.get(edge.to);
+    const from = happened.get(edge.from);
+    const to = happened.get(edge.to);
     if (!from || !to) continue;
     edges[edge.id ?? `${edge.from}->${edge.to}`] = { label: `wait ${formatDuration(Math.max(0, to.start - from.end))}` };
   }

@@ -11,6 +11,9 @@ export interface DemoCase {
   /** Search field text on load. */
   searchQuery?: string;
   hideSearch?: boolean;
+  /** Selected node on load. */
+  selectedNode?: string;
+  highlight?: 'default' | 'heatmap';
 }
 
 const SHOP = { text: 'S', color: '#5cb85c' };
@@ -275,7 +278,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Node colours and selection',
-    note: 'color on a group fills its nodes, like a timeline track colour; a node colour overrides it. A state (error, muted) replaces the colour. data.selected adds a ring and a darker fill.',
+    note: 'color on a group fills its nodes, like a timeline track colour; a node colour overrides it. A state (error, muted) replaces the colour. Click a node to select it (ring, darker fill), click again to unselect; selectedNode = "compile" on load.',
     spec: {
       groups: [
         { id: 'build', title: 'Build', col: 0, row: 0, color: '#5b8def', nodes: ['checkout', 'compile', { id: 'lint', color: '#8a6cf0' }] },
@@ -291,8 +294,39 @@ export const demoCases: DemoCase[] = [
     },
     data: {
       missing: 'dim',
-      nodes: { checkout: {}, compile: { selected: true }, lint: {}, staging: {}, smoke_tests: { state: 'error' } },
+      nodes: { checkout: {}, compile: {}, lint: {}, staging: {}, smoke_tests: { state: 'error' } },
     },
+    selectedNode: 'compile',
+  },
+  {
+    title: 'Highlight: time heat-map on load',
+    note: 'data.nodes[id].duration colours by duration across the graph: shortest green, longest red. Muted nodes (no data) stay dimmed; nodes without a duration keep their colour. Switch modes in the dropdown.',
+    spec: {
+      groups: [
+        { id: 'build', title: 'Build', col: 0, row: 0, color: '#5b8def', nodes: ['checkout', 'compile', 'lint', 'no_duration'] },
+        { id: 'deploy', title: 'Deploy', col: 1, row: 1, color: '#0c8599', nodes: ['staging', 'smoke_tests', 'production'] },
+      ],
+      edges: [
+        { from: 'checkout', to: 'compile' },
+        { from: 'compile', to: 'lint' },
+        { from: 'lint', to: 'no_duration' },
+        { from: 'no_duration', to: 'staging' },
+        { from: 'staging', to: 'smoke_tests' },
+        { from: 'smoke_tests', to: 'production' },
+      ],
+    },
+    data: {
+      missing: 'dim',
+      nodes: {
+        checkout: { duration: 8 },
+        compile: { duration: 87 },
+        lint: { duration: 30 },
+        no_duration: {},
+        staging: { duration: 45 },
+        smoke_tests: { duration: 60, state: 'error' },
+      },
+    },
+    highlight: 'heatmap',
   },
   {
     title: 'Invalid: node colour',

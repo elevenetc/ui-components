@@ -1,4 +1,5 @@
 import { isSafeCssColor } from '../../shared/color.ts';
+import { durationHeat, durationRangeOf } from '../../shared/highlight.ts';
 import { edgeLabelAnchor, routeEdge, type EdgeLabelAnchor, type Point, type Rect } from './routing.ts';
 
 export interface GraphBadge {
@@ -75,8 +76,8 @@ export interface GraphNodeData {
   label?: string;
   badge?: string | GraphBadge;
   tooltip?: string;
-  /** Ring and darker fill, like a selected timeline node. */
-  selected?: boolean;
+  /** How long the step took, in any unit. Drives the heat-map highlight: shortest green, longest red. */
+  duration?: number;
 }
 
 export interface GraphEdgeData {
@@ -99,7 +100,8 @@ export interface PlacedNode {
   tooltip?: string;
   state?: GraphNodeState;
   color?: string;
-  selected?: boolean;
+  /** 0 (shortest) to 1 (longest) among nodes with a `duration`; absent without one. */
+  heat?: number;
   rect: Rect;
 }
 
@@ -188,6 +190,12 @@ export function applyGraphData(layout: GraphLayout, data: GraphData = {}): Graph
   const nodeData = data.nodes ?? {};
   const edgeData = data.edges ?? {};
   const muted = new Set<string>();
+  // Only nodes of this layout count, so data for unknown ids can't stretch the range
+  const known = new Set(layout.groups.flatMap((group) => group.nodes.map((node) => node.id)));
+  const durations = Object.entries(nodeData).flatMap(([id, entry]) =>
+    known.has(id) && entry.duration !== undefined ? [entry.duration] : []
+  );
+  const range = durationRangeOf(durations);
 
   const groups = layout.groups.map((group) => ({
     ...group,
@@ -202,7 +210,7 @@ export function applyGraphData(layout: GraphLayout, data: GraphData = {}): Graph
         badge: entry?.badge === undefined ? node.badge : toBadge(entry.badge),
         tooltip: entry?.tooltip ?? node.tooltip,
         state,
-        selected: entry?.selected === true,
+        heat: entry?.duration === undefined || range === null ? undefined : durationHeat(entry.duration, range),
       };
     }),
   }));
@@ -384,8 +392,8 @@ function assertValidData(data: GraphData): void {
       throw new RangeError(`${where}: state must be one of ${NODE_STATES.join(', ')}`);
     }
     if (node.label !== undefined && typeof node.label !== 'string') throw new TypeError(`${where}: label must be a string`);
-    if (node.selected !== undefined && typeof node.selected !== 'boolean') {
-      throw new TypeError(`${where}: selected must be a boolean`);
+    if (node.duration !== undefined && !(Number.isFinite(node.duration) && node.duration >= 0)) {
+      throw new RangeError(`${where}: duration must be a non-negative finite number`);
     }
     if (node.tooltip !== undefined && typeof node.tooltip !== 'string') {
       throw new TypeError(`${where}: tooltip must be a string`);
