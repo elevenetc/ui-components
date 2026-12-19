@@ -10,15 +10,30 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   const graph = document.createElement('graph-view');
 
   heading.textContent = demoCase.title;
+  heading.slot = 'title';
   meta.className = 'meta';
   if (demoCase.hostStyle) graph.setAttribute('style', demoCase.hostStyle);
-  section.append(heading, graph, meta);
+  if (demoCase.hideSearch) graph.hideSearch = true;
+  graph.append(heading);
+  const search = document.createElement('p');
+  search.className = 'meta';
+  const showSearch = (): void => {
+    const count = graph.searchMatches.nodes.length;
+    search.textContent = graph.searchQuery.trim()
+      ? `Search "${graph.searchQuery}": ${count} node${count === 1 ? '' : 's'}`
+      : 'Search: type in the field next to the zoom buttons';
+  };
+  graph.addEventListener('searchchange', showSearch);
+  section.append(graph, meta);
+  if (!demoCase.hideSearch) section.append(search);
 
   const startedAt = performance.now();
   try {
     graph.spec = demoCase.spec;
     if (demoCase.data) graph.data = demoCase.data;
+    if (demoCase.searchQuery) graph.searchQuery = demoCase.searchQuery;
     if (demoCase.fit) graph.fit();
+    showSearch();
     const elapsed = (performance.now() - startedAt).toFixed(1);
     const nodes = graph.spec.groups.reduce((sum, group) => sum + group.nodes.length, 0);
     const edges = graph.spec.edges?.length ?? 0;

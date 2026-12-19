@@ -168,7 +168,7 @@ export class TimelineElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery', 'highlight', 'details']);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery', 'highlight', 'details', 'hideSearch']);
     this.#resizeObserver.observe(this.#rulerViewport);
   }
 
@@ -269,6 +269,15 @@ export class TimelineElement extends HTMLElement {
 
   set details(enabled: boolean) {
     this.toggleAttribute('details', enabled);
+  }
+
+  /** Hides the search field, e.g. when another component drives `searchQuery`. Reflects the `hide-search` attribute. */
+  get hideSearch(): boolean {
+    return this.hasAttribute('hide-search');
+  }
+
+  set hideSearch(hidden: boolean) {
+    this.toggleAttribute('hide-search', hidden);
   }
 
   /** Text in the search field. Nodes whose name contains it (case-insensitive) are marked; the rest are dimmed. */

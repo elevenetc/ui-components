@@ -71,6 +71,10 @@ graph.fit();
 | `data`                             | `GraphData`: `{ nodes?, edges?, missing?: 'show' \| 'dim' }`, keyed by node id and edge id (default `"from->to"`). Unknown ids are ignored |
 | `zoom`, `zoomIn()`, `zoomOut()`    | Scale, 0.1–4, ×1.25 steps. Ctrl/cmd + wheel (and trackpad pinch) zooms at the pointer |
 | `fit()`                            | Shrinks to fit the viewport (never above 1). Called before layout, it runs on the first resize |
+| `searchQuery`                      | Text of the search field (default `''`). Setting it updates the field and the matches |
+| `searchMatches`                    | `{ nodes, edges }`: ids of nodes whose label (or id, without a label) contains the trimmed query, case-insensitive, and of edges between two matches. Empty when blank |
+| `searchchange` event               | `detail: { query, matches }` (`GraphSearchEventDetail`). Fired when the user types in the search field. Not in `HTMLElementEventMap`, since the timeline types the same name |
+| `hideSearch` (`hide-search` attribute) | Hides the search field, e.g. when another component owns the search and sets `searchQuery` |
 
 - Node states: `success`, `info`, `warning`, `error`, `muted`. Edge states: `success`, `error`, `muted`.
 - A muted node (muted group, `state: 'muted'`, or missing with `missing: 'dim'`) mutes its edges, unless the edge has
@@ -79,19 +83,36 @@ graph.fit();
   `titleHeight` 28.
 - Drag with the mouse to pan; touch pans natively.
 
+### Header
+
+A header row sits above the diagram: the `title` slot on the left, the search field and zoom controls on the right,
+like the timeline.
+
+```html
+<graph-view><h2 slot="title">Order flow</h2></graph-view>
+```
+
+### Search
+
+Matching nodes get a ring (`--graph-node-match-ring`); other nodes, and edges not between two matches, fade out
+(`--graph-dimmed-opacity`). Matches survive `spec` and `data` updates (they are recomputed).
+
 Invalid input throws, and the previous state is kept.
 
 ## Theming
 
 Set these CSS variables on the host:
-- Frame: `--graph-bg`, `--graph-border`, `--graph-radius`, `--graph-height` (default: the diagram's natural height), `--graph-max-height`. Zoom never resizes the viewport
+- Frame: `--graph-bg`, `--graph-border`, `--graph-radius`, `--graph-height` (diagram area below the header; default: the diagram's natural height), `--graph-max-height`. Zoom never resizes the viewport
 - Nodes: `--graph-node-bg`, `--graph-node-fg`, `--graph-node-border`, `--graph-node-radius`, `--graph-font`
 - States: `--graph-{success,info,warning,error}-{bg,border}`, `--graph-muted-fg`, `--graph-muted-border`
 - Edges: `--graph-edge`, `--graph-edge-width`, `--graph-edge-{success,error,muted}`, `--graph-edge-label-font`,
   `--graph-edge-label-fg`
 - Titles and badges: `--graph-title-font`, `--graph-title-fg`, `--graph-badge-size`, `--graph-badge-bg`,
   `--graph-badge-fg` (a badge `color` overrides `--graph-badge-bg`)
+- Header: `--graph-header-padding`, `--graph-heading-font`, `--graph-heading-fg` (slotted title)
 - Controls: `--graph-control-size`, `--graph-accent`
+- Search: `--graph-search-width`, `--graph-search-bg`, `--graph-search-fg`, `--graph-search-border`,
+  `--graph-node-match-ring`, `--graph-dimmed-opacity`
 
 ## Files
 
@@ -101,5 +122,6 @@ Set these CSS variables on the host:
 | `routing.ts` | Edge routes, label anchors, rounded SVG paths, arrowheads              |
 | `render.ts`  | Layout → HTML string: SVG edges, HTML nodes, labels and titles          |
 | `zoom.ts`    | Zoom limits, fit and wheel zoom factor                                 |
-| `element.ts` | Custom element: shell, state, zoom, pan                                |
+| `search.ts`  | Node and edge matches for a query                                      |
+| `element.ts` | Custom element: shell, state, zoom, pan, search                        |
 | `style.css`  | All styling                                                            |

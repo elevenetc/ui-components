@@ -40,8 +40,20 @@
     --graph-badge-bg: light-dark(#6b7280, #8b949e);
     --graph-badge-fg: #ffffff;
 
-    --graph-control-size: 28px;
+    /* Header row: title slot on the left, search and zoom controls on the right */
+    --graph-header-padding: 10px;
+    --graph-heading-font: 600 14px/1.2 system-ui, sans-serif;
+    --graph-heading-fg: var(--graph-title-fg);
+    --graph-control-size: 24px;
     --graph-accent: light-dark(#4c7cf0, #3d6ad6);
+
+    /* Search field and its effect on the diagram */
+    --graph-search-width: 180px;
+    --graph-search-bg: light-dark(#ffffff, #1f2329);
+    --graph-search-fg: var(--graph-heading-fg);
+    --graph-search-border: var(--graph-border);
+    --graph-node-match-ring: light-dark(#f59f00, #ffd43b);
+    --graph-dimmed-opacity: 0.3;
 
     display: block;
     color-scheme: light dark;
@@ -49,12 +61,59 @@
   }
 
   [data-root] {
-    position: relative;
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--graph-border);
     border-radius: var(--graph-radius);
     background: var(--graph-bg);
     /* clip, not hidden: the viewport is the only scroll container */
     overflow: clip;
+  }
+
+  [data-header] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: var(--graph-header-padding) var(--graph-header-padding) 0;
+  }
+
+  [data-title] {
+    flex: 1;
+    min-width: 0;
+    font: var(--graph-heading-font);
+    /* Slotted content inherits from here (flat tree), not from the page */
+    color: var(--graph-heading-fg);
+  }
+
+  ::slotted(*) {
+    margin: 0;
+  }
+
+  [data-search] {
+    flex: 0 1 var(--graph-search-width);
+    min-width: 0;
+    box-sizing: border-box;
+    height: var(--graph-control-size);
+    margin: 0;
+    padding-inline: 8px;
+    border: 1px solid var(--graph-search-border);
+    border-radius: 4px;
+    background: var(--graph-search-bg);
+    color: var(--graph-search-fg);
+    font: var(--graph-font);
+
+    &::placeholder {
+      color: var(--graph-edge-label-fg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--graph-accent);
+      outline-offset: -1px;
+    }
+  }
+
+  :host([hide-search]) [data-search] {
+    display: none;
   }
 
   [data-viewport] {
@@ -263,15 +322,30 @@
   }
 
   [data-controls] {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+    flex: none;
     display: flex;
-    gap: 3px;
-    padding: 3px;
-    border: 1px solid var(--graph-border);
-    border-radius: calc(var(--graph-radius) - 1px);
-    background: var(--graph-node-bg);
+    gap: 2px;
+  }
+
+  /* Search: matches get a ring, the rest fade out; edges stay only between two matches */
+  [data-searching] {
+    & [data-node][data-match] {
+      box-shadow: 0 0 0 2px var(--graph-node-match-ring);
+    }
+
+    & [data-node]:not([data-match]),
+    & [data-edge]:not([data-match]),
+    & [data-edge-label]:not([data-match]) {
+      opacity: var(--graph-dimmed-opacity);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-node],
+    [data-edge],
+    [data-edge-label] {
+      transition: opacity 120ms;
+    }
   }
 
   [data-zoom] {

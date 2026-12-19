@@ -22,4 +22,5 @@ export {
   type PlacedNode,
 } from './model.ts';
 export { renderGraphHtml } from './render.ts';
-export { GRAPH_TAG_NAME, GraphElement, defineGraphElement } from './element.ts';
+export { GRAPH_TAG_NAME, GraphElement, defineGraphElement, type GraphSearchEventDetail } from './element.ts';
+export { matchGraph, NO_MATCHES, type GraphSearchMatches } from './search.ts';

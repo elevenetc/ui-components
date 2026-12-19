@@ -31,6 +31,7 @@ document.body.append(timeline);
 | `searchQuery`                | Text of the search field (default `''`). Setting it updates the field and the matches   |
 | `searchMatches`              | `{ track, index }[]` of nodes matching `searchQuery`, in track then input order; `[]` when blank |
 | `searchchange` event         | `detail: { query, matches }`. Fired when the user types in the search field              |
+| `hideSearch` (`hide-search` attribute) | Hides the search field, e.g. when another component owns the search and sets `searchQuery` |
 | `highlight`                  | `'default'` or `'heatmap'`. Node colouring, also picked in the Highlight dropdown. See [Highlight](#highlight) |
 | `highlightchange` event      | `detail: { highlight }`. Fired when the user picks a mode in the dropdown                |
 

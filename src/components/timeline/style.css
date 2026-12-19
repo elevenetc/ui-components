@@ -382,6 +382,10 @@
     }
   }
 
+  :host([hide-search]) [data-search] {
+    display: none;
+  }
+
   /* Wraps the select: a select can't hold the chevron pseudo-element, and the native arrow sits flush to the edge */
   [data-highlight-field] {
     flex: 0 1 var(--timeline-select-width);

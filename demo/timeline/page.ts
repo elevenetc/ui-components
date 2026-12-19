@@ -16,6 +16,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   meta.className = 'meta';
   if (demoCase.hostStyle) timeline.setAttribute('style', demoCase.hostStyle);
   if (demoCase.details) timeline.details = true;
+  if (demoCase.hideSearch) timeline.hideSearch = true;
   if (demoCase.detailsEmpty) {
     const empty = document.createElement('span');
     empty.slot = 'details-empty';

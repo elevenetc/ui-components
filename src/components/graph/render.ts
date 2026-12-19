@@ -53,7 +53,7 @@ function renderEdgeLabel(edge: PlacedEdge): string {
   if (edge.label === undefined || edge.label === '') return '';
   const { x, y, align } = edge.labelAnchor;
   return (
-    `<span data-edge-label data-align="${align}"${stateAttribute(edge.state)} style="left:${x}px;top:${y}px">` +
+    `<span data-edge-label="${escapeHtml(edge.id)}" data-align="${align}"${stateAttribute(edge.state)} style="left:${x}px;top:${y}px">` +
     `${escapeHtml(edge.label)}</span>`
   );
 }

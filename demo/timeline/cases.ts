@@ -19,6 +19,8 @@ export interface DemoCase {
   highlight?: TimelineHighlight;
   /** Search field text on load. */
   searchQuery?: string;
+  /** Hides the search field (`hide-search`). */
+  hideSearch?: boolean;
   /** Shows the details panel. */
   details?: boolean;
   /** Zoom on load. */
@@ -319,6 +321,21 @@ export const demoCases: DemoCase[] = [
         nodes: [
           { name: 'Initialization', start: 7, end: 29 },
           { name: 'Downloading', start: 30, end: 65 },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Search: field hidden, query set programmatically',
+    note: 'hide-search + searchQuery = "load": for setups where another component owns the search field.',
+    hideSearch: true,
+    searchQuery: 'load',
+    tracks: [
+      {
+        nodes: [
+          { name: 'Initialization', start: 0, end: 22 },
+          { name: 'Downloading', start: 25, end: 65 },
+          { name: 'Finished', start: 66, end: 70 },
         ],
       },
     ],

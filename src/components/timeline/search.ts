@@ -1,10 +1,8 @@
 import type { TimelineTrack } from './model.ts';
 import type { NodeRef } from './nodeSelection.ts';
+import { normalizeQuery } from '../../shared/search.ts';
 
-/** Case-insensitive, surrounding whitespace ignored; an empty result means no search is active. */
-export function normalizeQuery(query: string): string {
-  return query.trim().toLocaleLowerCase();
-}
+export { normalizeQuery };
 
 /** Nodes whose name contains the query, in track then input order. An empty query matches nothing. */
 export function matchNodes(tracks: readonly TimelineTrack[], query: string): NodeRef[] {

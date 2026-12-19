@@ -8,6 +8,9 @@ export interface DemoCase {
   /** Inline style applied to the host, e.g. theme variable overrides. */
   hostStyle?: string;
   fit?: boolean;
+  /** Search field text on load. */
+  searchQuery?: string;
+  hideSearch?: boolean;
 }
 
 const SHOP = { text: 'S', color: '#5cb85c' };
@@ -251,6 +254,24 @@ export const demoCases: DemoCase[] = [
     note: 'The bare template. The Backorder group stays muted because the spec says so.',
     spec: orderSpec,
     hostStyle: '--graph-height: 420px',
+  },
+  {
+    title: 'Search',
+    note: 'Matches the node label, case-insensitive. Matches get a ring; other nodes, and edges not between two matches, fade out.',
+    spec: orderSpec,
+    data: orderRun,
+    hostStyle: '--graph-height: 360px',
+    fit: true,
+    searchQuery: 'label',
+  },
+  {
+    title: 'Search hidden (hide-search)',
+    note: 'For setups where another component drives searchQuery. Title and zoom controls stay.',
+    spec: {
+      groups: [{ id: 'g', title: 'Group', col: 0, row: 0, nodes: ['first', 'second'] }],
+      edges: [{ from: 'first', to: 'second' }],
+    },
+    hideSearch: true,
   },
   {
     title: 'Routing in every direction',
