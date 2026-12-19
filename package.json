@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./timeline": "./src/components/timeline/index.ts"
+    "./timeline": "./src/components/timeline/index.ts",
+    "./graph": "./src/components/graph/index.ts"
   },
   "scripts": {
     "dev": "vite",

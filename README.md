@@ -6,6 +6,7 @@ TypeScript.
 | Component                                    | Element           | Description                                                          |
 |----------------------------------------------|-------------------|----------------------------------------------------------------------|
 | [timeline](src/components/timeline/README.md) | `<timeline-view>` | Stacked time-range bars with a shared ruler, zoom and synced scroll  |
+| [graph](src/components/graph/README.md)       | `<graph-view>`    | Grid-laid-out graph diagram with groups, run overlay, zoom and pan   |
 
 ## Usage
 
@@ -18,6 +19,7 @@ pnpm build
 
 ```ts
 import { defineTimelineElement } from 'graph-timeline/timeline';
+import { defineGraphElement } from 'graph-timeline/graph';
 ```
 
 ## Docs

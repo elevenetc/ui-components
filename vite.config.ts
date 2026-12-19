@@ -7,6 +7,7 @@ export default defineConfig({
       entry: {
         index: 'src/index.ts',
         timeline: 'src/components/timeline/index.ts',
+        graph: 'src/components/graph/index.ts',
       },
       formats: ['es'],
     },

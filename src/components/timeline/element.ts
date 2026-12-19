@@ -7,7 +7,8 @@ import { HIDDEN, joinAttribute, resolveCollisions, resolveTickCollisions } from 
 import { formatDuration, type TickFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
 import { renderTimelineHtml } from './render.ts';
-import { anchoredScrollLeft, clampZoom, maxZoomFor, ZOOM_STEP } from './zoom.ts';
+import { anchoredScroll, clampZoom } from '../../shared/zoom.ts';
+import { maxZoomFor, ZOOM_STEP } from './zoom.ts';
 
 export const TIMELINE_TAG_NAME = 'timeline-view';
 
@@ -158,18 +159,14 @@ export class TimelineElement extends HTMLElement {
   }
 
   #applyZoom(requested: number): void {
-    const zoom = clampZoom(requested, this.#maxZoom());
+    const zoom = clampZoom(requested, 1, this.#maxZoom());
     if (zoom !== this.#zoom) {
       const viewport = this.#rulerViewport;
-      const before = {
-        scrollLeft: viewport.scrollLeft,
-        clientWidth: viewport.clientWidth,
-        scrollWidth: viewport.scrollWidth,
-      };
+      const before = { offset: viewport.scrollLeft, viewport: viewport.clientWidth, content: viewport.scrollWidth };
       this.#zoom = zoom;
       this.#scroll.style.setProperty('--zoom', String(zoom));
-      if (before.scrollWidth > 0) {
-        this.#scrollSync.scrollTo(anchoredScrollLeft(before, viewport.scrollWidth));
+      if (before.content > 0) {
+        this.#scrollSync.scrollTo(anchoredScroll(before, viewport.scrollWidth));
       }
     }
     this.#updateZoomButtons();

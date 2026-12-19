@@ -12,4 +12,5 @@ export interface DemoTab {
 
 export const tabs: readonly DemoTab[] = [
   { id: 'timeline', title: 'Timeline', load: () => import('./timeline/page.ts') },
+  { id: 'graph', title: 'Graph', load: () => import('./graph/page.ts') },
 ];
