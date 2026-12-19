@@ -86,7 +86,7 @@ describe('layoutTimeline', () => {
 
 describe('renderTimelineHtml', () => {
   it('renders one positioned node per item', () => {
-    const html = renderTimelineHtml(layoutTimeline(example));
+    const { bar: html } = renderTimelineHtml(layoutTimeline(example));
     expect(html).toContain('style="--span:20"');
     expect(html).toContain('style="--start:12;--end:14"');
     expect(html.match(/data-timeline-node/g)).toHaveLength(4);
@@ -94,13 +94,13 @@ describe('renderTimelineHtml', () => {
 
   it('renders formatted ticks with offset and absolute value', () => {
     const layout = layoutTimeline([{ name: 'a', start: 100, end: 160 }]);
-    const html = renderTimelineHtml(layout, (offset, value) => `${offset}@${value}`);
+    const { ruler: html } = renderTimelineHtml(layout, (offset, value) => `${offset}@${value}`);
     expect(html).toContain('<span data-tick="start" style="--at:0">0@100</span>');
     expect(html).toContain('<span data-tick="end" style="--at:60">60@160</span>');
   });
 
   it('escapes names', () => {
-    const html = renderTimelineHtml(layoutTimeline([{ name: '<img onerror="x">', start: 0, end: 1 }]));
+    const { bar: html } = renderTimelineHtml(layoutTimeline([{ name: '<img onerror="x">', start: 0, end: 1 }]));
     expect(html).not.toContain('<img');
     expect(html).toContain('&lt;img onerror=&quot;x&quot;&gt;');
   });

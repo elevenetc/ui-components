@@ -22,13 +22,93 @@
     font: var(--timeline-font);
   }
 
-  [data-track] {
-    box-sizing: border-box;
+  [data-root] {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  /* Bar + ruler, each in its own scroller with synced scrollLeft; the zoom controls stay put */
+  [data-scroll] {
+    --zoom: 1;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* The track frame. It does not scroll, so its rounded corners stay put at any zoom. */
+  [data-bar-frame] {
     padding: var(--timeline-padding);
     border: 1px solid var(--timeline-track-border);
     /* Concentric with the nodes: outer radius = inner radius + padding + border */
     border-radius: calc(var(--timeline-node-radius) + var(--timeline-padding) + 1px);
     background: var(--timeline-track-bg);
+  }
+
+  /* Inset by the frame padding, with the node radius: nodes cut off by scrolling still end in rounded corners */
+  [data-bar-viewport] {
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: var(--timeline-node-radius);
+    /* Scrolled via trackpad/wheel or the ruler's scrollbar below */
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* Same inset as the bar viewport (frame border + padding), so client and scroll widths match exactly */
+  [data-ruler-viewport] {
+    margin-inline: calc(1px + var(--timeline-padding));
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  /* Positions are percentages of these boxes, so zoom is just a wider box.
+     clip: the lane/ruler half-gap overhang must not add to the scroll width (it holds no visible pixels). */
+  [data-bar-content],
+  [data-ruler-content] {
+    width: calc(100% * var(--zoom));
+    overflow: clip;
+  }
+
+  /* Same frame as the track: equal height, border and concentric radius */
+  [data-controls] {
+    flex: none;
+    display: flex;
+    gap: var(--timeline-gap);
+    padding: var(--timeline-padding);
+    border: 1px solid var(--timeline-track-border);
+    border-radius: calc(var(--timeline-node-radius) + var(--timeline-padding) + 1px);
+    background: var(--timeline-track-bg);
+  }
+
+  [data-zoom] {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: var(--timeline-height);
+    height: var(--timeline-height);
+    border-radius: var(--timeline-node-radius);
+    color: var(--timeline-ruler-fg);
+    font: 16px/1 system-ui, sans-serif;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in lab, var(--timeline-node-bg) 18%, transparent);
+      color: var(--timeline-node-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--timeline-node-bg);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
   }
 
   [data-lane] {
@@ -58,7 +138,8 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    overflow: hidden;
+    /* clip, not hidden: hidden would make the node a scroll container and break the sticky label */
+    overflow: clip;
     border-radius: var(--timeline-node-radius);
     background: var(--timeline-node-bg);
     color: var(--timeline-node-fg);
@@ -90,6 +171,9 @@
   }
 
   [data-label] {
+    /* When zoomed in, the label follows the viewport's left edge while its node is on screen */
+    position: sticky;
+    left: 0;
     padding-inline: 6px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -100,9 +184,8 @@
     position: relative;
     height: var(--timeline-ruler-height);
     margin-top: 2px;
-    /* Same coordinate box as the lane (track border + padding, minus the lane's half-gap overhang),
-       so tick positions reuse the node formulas and line up with node edges */
-    margin-inline: calc(1px + var(--timeline-padding) - var(--timeline-gap) / 2);
+    /* Same half-gap overhang as the lane, so tick positions reuse the node formulas and line up with node edges */
+    margin-inline: calc(var(--timeline-gap) / -2);
     font: var(--timeline-ruler-font);
     color: var(--timeline-ruler-fg);
   }

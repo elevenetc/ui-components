@@ -3,6 +3,7 @@ import { HIDDEN, joinAttribute, resolveCollisions, resolveTickCollisions, type H
 import { formatDuration, type TickFormatter } from './format.ts';
 import { layoutTimeline, type TimelineNode } from './model.ts';
 import { renderTimelineHtml } from './render.ts';
+import { anchoredScrollLeft, clampZoom, maxZoomFor, ZOOM_STEP } from './zoom.ts';
 
 export const TIMELINE_TAG_NAME = 'timeline-view';
 
@@ -23,15 +24,41 @@ function getSharedSheet(): CSSStyleSheet {
   return sharedSheet;
 }
 
-type UpgradableProperty = 'nodes' | 'formatTick';
-const UPGRADABLE_PROPERTIES: readonly UpgradableProperty[] = ['nodes', 'formatTick'];
+type UpgradableProperty = 'nodes' | 'formatTick' | 'zoom';
+const UPGRADABLE_PROPERTIES: readonly UpgradableProperty[] = ['nodes', 'formatTick', 'zoom'];
+
+// Static shell: rendered once, so controls keep focus and scroll position survives data updates
+const SHELL_HTML =
+  `<div data-root>` +
+  `<div data-scroll>` +
+  `<div data-bar-frame><div data-bar-viewport><div data-bar-content></div></div></div>` +
+  `<div data-ruler-viewport><div data-ruler-content></div></div>` +
+  `</div>` +
+  `<div data-controls role="group" aria-label="Zoom">` +
+  `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
+  `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
+  `</div>` +
+  `</div>`;
 
 export class TimelineElement extends HTMLElement {
   #nodes: readonly TimelineNode[] = [];
   #formatTick: TickFormatter = formatDuration;
+  #zoom = 1;
   readonly #root: ShadowRoot;
-  // Collisions depend on rendered pixel width, so they are recomputed whenever the size changes
-  readonly #resizeObserver = new ResizeObserver(() => this.#resolveCollisions());
+  readonly #scroll: HTMLElement;
+  /** Primary scroller, inset in the fixed rounded frame; its own rounded corners clip cut-off nodes. */
+  readonly #barViewport: HTMLElement;
+  readonly #barContent: HTMLElement;
+  /** Shows the scrollbar; kept in sync with the bar viewport. */
+  readonly #rulerViewport: HTMLElement;
+  readonly #rulerContent: HTMLElement;
+  readonly #scrollSync: ScrollSync;
+  readonly #zoomOutButton: HTMLButtonElement;
+  readonly #zoomInButton: HTMLButtonElement;
+  // Collisions and the zoom limit depend on rendered pixel width, so both are refreshed whenever the size changes
+  readonly #resizeObserver = new ResizeObserver(() => {
+    this.#applyZoom(this.#zoom);
+  });
   #collisionsFrame = 0;
 
   constructor() {
@@ -40,7 +67,19 @@ export class TimelineElement extends HTMLElement {
     if (canAdoptStyleSheets) {
       this.#root.adoptedStyleSheets = [getSharedSheet()];
     }
+    this.#root.innerHTML = (canAdoptStyleSheets ? '' : `<style>${css}</style>`) + SHELL_HTML;
+    this.#scroll = this.#root.querySelector('[data-scroll]')!;
+    this.#barViewport = this.#root.querySelector('[data-bar-viewport]')!;
+    this.#barContent = this.#root.querySelector('[data-bar-content]')!;
+    this.#rulerViewport = this.#root.querySelector('[data-ruler-viewport]')!;
+    this.#rulerContent = this.#root.querySelector('[data-ruler-content]')!;
+    this.#scrollSync = createScrollSync(this.#barViewport, this.#rulerViewport);
+    this.#zoomOutButton = this.#root.querySelector('[data-zoom="out"]')!;
+    this.#zoomInButton = this.#root.querySelector('[data-zoom="in"]')!;
+    this.#zoomOutButton.addEventListener('click', () => this.zoomOut());
+    this.#zoomInButton.addEventListener('click', () => this.zoomIn());
     this.#render(this.#nodes, this.#formatTick);
+    this.#updateZoomButtons();
   }
 
   connectedCallback(): void {
@@ -79,11 +118,59 @@ export class TimelineElement extends HTMLElement {
     this.#formatTick = formatTick;
   }
 
+  /** Content width multiplier: 1 fits the whole timeline, each step doubles it. */
+  get zoom(): number {
+    return this.#zoom;
+  }
+
+  set zoom(zoom: number) {
+    this.#applyZoom(zoom);
+  }
+
+  zoomIn(): void {
+    this.#applyZoom(this.#zoom * ZOOM_STEP);
+  }
+
+  zoomOut(): void {
+    this.#applyZoom(this.#zoom / ZOOM_STEP);
+  }
+
   #render(nodes: readonly TimelineNode[], formatTick: TickFormatter): void {
-    const html = renderTimelineHtml(layoutTimeline(nodes), formatTick);
-    const styleFallback = canAdoptStyleSheets ? '' : `<style>${css}</style>`;
-    this.#root.innerHTML = styleFallback + html;
+    const { bar, ruler } = renderTimelineHtml(layoutTimeline(nodes), formatTick);
+    this.#barContent.innerHTML = bar;
+    this.#rulerContent.innerHTML = ruler;
     this.#scheduleCollisions();
+  }
+
+  #maxZoom(): number {
+    // Not laid out yet: keep the requested zoom, it is clamped on the first resize
+    const width = this.#barViewport.clientWidth;
+    return width > 0 ? maxZoomFor(width) : Number.POSITIVE_INFINITY;
+  }
+
+  #applyZoom(requested: number): void {
+    const zoom = clampZoom(requested, this.#maxZoom());
+    if (zoom !== this.#zoom) {
+      const viewport = this.#barViewport;
+      const before = {
+        scrollLeft: viewport.scrollLeft,
+        clientWidth: viewport.clientWidth,
+        scrollWidth: viewport.scrollWidth,
+      };
+      this.#zoom = zoom;
+      this.#scroll.style.setProperty('--zoom', String(zoom));
+      if (before.scrollWidth > 0) {
+        this.#scrollSync.scrollTo(anchoredScrollLeft(before, viewport.scrollWidth));
+      }
+    }
+    this.#updateZoomButtons();
+    // Synchronous: layout is already fresh, and a frame with stale joins/extensions would flicker
+    this.#resolveCollisions();
+  }
+
+  #updateZoomButtons(): void {
+    this.#zoomOutButton.disabled = this.#zoom <= 1;
+    this.#zoomInButton.disabled = this.#zoom >= this.#maxZoom();
   }
 
   // Batched into one frame: several renders in a row cost a single layout read
@@ -128,6 +215,41 @@ export class TimelineElement extends HTMLElement {
     });
     ticks.forEach((tick, index) => tick.toggleAttribute('data-hidden', hiddenTicks[index] === 1));
   }
+}
+
+interface ScrollSync {
+  scrollTo(scrollLeft: number): void;
+}
+
+/**
+ * Keeps two horizontal scrollers at the same scrollLeft. Scroll events are async, so events caused by our own
+ * writes are recognised by their expected value and ignored; otherwise a stale queued event could undo a newer scroll.
+ */
+function createScrollSync(first: HTMLElement, second: HTMLElement): ScrollSync {
+  const expected = new Map<HTMLElement, number>();
+
+  const write = (element: HTMLElement, scrollLeft: number): void => {
+    if (element.scrollLeft === scrollLeft) return; // no event will fire
+    element.scrollLeft = scrollLeft;
+    expected.set(element, element.scrollLeft); // read back: the browser clamps and rounds
+  };
+
+  const mirror = (source: HTMLElement, target: HTMLElement) => (): void => {
+    const own = expected.get(source);
+    expected.delete(source);
+    if (own === source.scrollLeft) return;
+    write(target, source.scrollLeft);
+  };
+
+  first.addEventListener('scroll', mirror(first, second), { passive: true });
+  second.addEventListener('scroll', mirror(second, first), { passive: true });
+
+  return {
+    scrollTo(scrollLeft) {
+      write(first, scrollLeft);
+      write(second, scrollLeft);
+    },
+  };
 }
 
 export function defineTimelineElement(tagName: string = TIMELINE_TAG_NAME): void {
