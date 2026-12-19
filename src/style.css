@@ -46,9 +46,11 @@
       calc(var(--start) / var(--span) * 100% + var(--timeline-gap) / 2),
       calc(100% - var(--timeline-gap) / 2 - 2px)
     );
-    width: calc((var(--end) - var(--start)) / var(--span) * 100% - var(--timeline-gap));
-    /* Zero-length nodes stay visible */
-    min-width: 2px;
+    /* max(): zero-length nodes stay visible. --join-extend (set by the element) closes the space to a joined neighbour,
+       added after max() so it is never swallowed by the minimum width. */
+    width: calc(
+      max((var(--end) - var(--start)) / var(--span) * 100% - var(--timeline-gap), 2px) + var(--join-extend, 0px)
+    );
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -57,6 +59,23 @@
     background: var(--timeline-node-bg);
     color: var(--timeline-node-fg);
     container-type: inline-size;
+  }
+
+  /* Overlapped by a wider neighbour at the current width */
+  [data-hidden] {
+    visibility: hidden;
+  }
+
+  /* Nodes squeezed together by min-width merge into one bar: flush, inner corners squared, no divider.
+     A dense, label-less bar already signals "zoom in". */
+  [data-join~='start'] {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  [data-join~='end'] {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
   /* Too narrow for a readable label: show the bar only (full name stays in the tooltip) */

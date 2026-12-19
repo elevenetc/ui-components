@@ -115,7 +115,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Overlapping elements (known limitation)',
-    note: 'Single lane only: overlapping nodes draw on top of each other.',
+    note: 'Single lane only: the narrower of two overlapping nodes is hidden.',
     nodes: [
       { name: 'outer', start: 0, end: 20 },
       { name: 'inner', start: 5, end: 10 },
