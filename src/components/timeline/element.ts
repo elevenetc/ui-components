@@ -14,10 +14,12 @@ import { revealScroll, summarizeTimeline } from './summary.ts';
 import {
   hoverSelection,
   isDrag,
+  isPending,
   NO_SELECTION,
   offsetAtPointer,
   pinSelection,
   releaseSelection,
+  replayTime,
   type TimeSelection,
 } from './selection.ts';
 import { anchoredScroll, clampZoom } from '../../shared/zoom.ts';
@@ -108,6 +110,10 @@ export class TimelineElement extends HTMLElement {
    */
   #drag: { pointerId: number; startX: number; x: number; moved: boolean } | null = null;
   #suppressCursorClick = false;
+  /** Start offset of every rendered node, `[track][lane child]`, so pending nodes are found without reading the DOM. */
+  #starts: readonly (readonly number[])[] = [];
+  /** Replay time the pending marks were painted for; `undefined` forces a repaint. */
+  #paintedReplay: number | null | undefined = undefined;
   readonly #root: ShadowRoot;
   readonly #scroll: HTMLElement;
   /** One fixed rounded frame per track, each with an inset scroller whose rounded corners clip cut-off nodes. */
@@ -355,6 +361,8 @@ export class TimelineElement extends HTMLElement {
     this.#empty = layout.tracks.every((track) => track.items.length === 0);
     this.#tickWindow = null;
     this.#cursorLayer.style.setProperty('--span', String(layout.span));
+    this.#starts = layout.tracks.map((track) => track.items.map((item) => item.start));
+    this.#paintedReplay = undefined;
     this.#paintSelection();
     this.#paintSelectedNode();
     this.#scheduleCollisions();
@@ -565,6 +573,20 @@ export class TimelineElement extends HTMLElement {
     });
   }
 
+  // Skipped while only the hover cursor moves: it doesn't replay, so the marks stay as they are
+  #paintPending(): void {
+    const replay = replayTime(this.#selection);
+    if (replay === this.#paintedReplay) return;
+    this.#paintedReplay = replay;
+    const at = replay === null ? null : replay - this.#origin;
+    this.#bars.querySelectorAll<HTMLElement>('[data-lane]').forEach((lane, track) => {
+      const starts = this.#starts[track] ?? [];
+      Array.from(lane.children).forEach((node, index) => {
+        node.toggleAttribute('data-pending', isPending(starts[index] ?? 0, at));
+      });
+    });
+  }
+
   #dispatchTimeSelect(): void {
     this.dispatchEvent(
       new CustomEvent<TimeSelectEventDetail>('timeselect', {
@@ -589,6 +611,7 @@ export class TimelineElement extends HTMLElement {
   }
 
   #paintSelection(): void {
+    this.#paintPending();
     const { pinned, at } = this.#selection;
     if (at === null) {
       this.#cursorLayer.removeAttribute('data-state');

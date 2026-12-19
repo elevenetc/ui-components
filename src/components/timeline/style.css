@@ -47,6 +47,7 @@
     --timeline-search-border: var(--timeline-track-border);
     --timeline-node-match-ring: light-dark(#f59f00, #ffd43b);
     --timeline-node-dimmed-opacity: 0.3;
+    --timeline-node-pending-opacity: 0.3;
     /* Heatmap highlight: shortest node (cold) -> mid -> longest node (hot) */
     --timeline-heatmap-cold: light-dark(#2f9e44, #37b24d);
     --timeline-heatmap-mid: light-dark(#f08c00, #f59f00);
@@ -531,6 +532,11 @@
     &:not([data-match]) {
       opacity: var(--timeline-node-dimmed-opacity);
     }
+  }
+
+  /* Pinned time: what hasn't started yet fades out, like the graph's muted nodes; it stays in place and clickable */
+  [data-timeline-node][data-pending] {
+    opacity: var(--timeline-node-pending-opacity);
   }
 
   @media (prefers-reduced-motion: no-preference) {

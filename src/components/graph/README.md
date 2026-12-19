@@ -83,11 +83,12 @@ graph.fit();
 
 - Node states: `success`, `info`, `warning`, `error`, `muted`. Edge states: `success`, `error`, `muted`.
 - Node colour: `color` (any CSS colour) on a group fills its nodes, like a timeline track colour; a node's own `color`
-  overrides it. A state replaces the colour. A blank colour, or one containing `;`, `{` or `}`, throws.
+  overrides it. A state replaces the colour, except `muted`, which keeps it and fades the node out
+  (`--graph-muted-opacity`), like the timeline's pending nodes. A blank colour, or one containing `;`, `{` or `}`, throws.
 - `data.nodes[id].duration` (non-negative, any unit) feeds the heat-map highlight.
 - A muted node (muted group, `state: 'muted'`, or missing with `missing: 'dim'`) mutes its edges, unless the edge has
   its own state.
-- Metrics (px, in `spec.metrics`): `nodeWidth` 180, `nodeHeight` 44, `colGap` 80, `rowGap` 32, `padding` 24,
+- Metrics (px, in `spec.metrics`): `nodeWidth` 180, `nodeHeight` 34 (a timeline node's height), `colGap` 80, `rowGap` 32, `padding` 24,
   `titleHeight` 28.
 - Drag with the mouse to pan; touch pans natively.
 
@@ -109,8 +110,8 @@ Matching nodes get a ring (`--graph-node-match-ring`); other nodes, and edges no
 
 | Action                     | Result                                                            |
 |----------------------------|-------------------------------------------------------------------|
-| Hover a node               | Faint ring                                                        |
-| Click a node               | Selected (ring; coloured nodes get a darker fill); any other node is unselected |
+| Hover a node               | Coloured nodes get a lighter fill, others a faint ring            |
+| Click a node               | Selected (inset ring; coloured nodes get a darker fill); any other node is unselected |
 | Click the selected node    | Unselected                                                        |
 | Drag (pan)                 | No selection change: a press that moves more than 4 px is a pan   |
 
@@ -119,7 +120,7 @@ Matching nodes get a ring (`--graph-node-match-ring`); other nodes, and edges no
 | Mode          | Colouring                                                                                       |
 |---------------|-------------------------------------------------------------------------------------------------|
 | Default       | States, node/group `color`, or the theme                                                        |
-| Time heat-map | Nodes with a `data` `duration`, linear between the shortest (`--graph-heatmap-cold`, green), `--graph-heatmap-mid` (orange) and the longest (`--graph-heatmap-hot`, red). Overrides colours and states except `muted`. Nodes without a duration keep their default colouring. When all durations are equal, every node is cold |
+| Time heat-map | Nodes with a `data` `duration`, linear between the shortest (`--graph-heatmap-cold`, green), `--graph-heatmap-mid` (orange) and the longest (`--graph-heatmap-hot`, red). Overrides colours and states; muted nodes keep the heat and fade out. Nodes without a duration keep their default colouring. When all durations are equal, every node is cold |
 
 The heat is rendered up front, so switching modes is CSS-only. In heat-map mode search matches use
 `--graph-heatmap-match-ring` (blue).
@@ -133,10 +134,12 @@ theme switch instead, set `graph-view { color-scheme: inherit; }` and put `color
 
 Set these CSS variables on the host:
 - Frame: `--graph-bg`, `--graph-border`, `--graph-radius`, `--graph-height` (diagram area below the header; default: the diagram's natural height), `--graph-max-height`. Zoom never resizes the viewport
-- Nodes: `--graph-node-bg`, `--graph-node-fg`, `--graph-node-border`, `--graph-node-radius`, `--graph-font`,
-  `--graph-node-colored-fg` (text on coloured nodes), `--graph-node-selected-ring`
-- States: `--graph-{success,info,warning,error}-{bg,border}`, `--graph-muted-fg`, `--graph-muted-border`
-- Edges: `--graph-edge`, `--graph-edge-width`, `--graph-edge-{success,error,muted}`, `--graph-edge-label-font`,
+- Nodes (defaults match timeline nodes): `--graph-node-bg`, `--graph-node-fg`, `--graph-node-border`,
+  `--graph-node-radius`, `--graph-node-font`, `--graph-font` (controls), `--graph-node-colored-fg` (text on coloured
+  nodes), `--graph-node-selected-ring`, `--graph-node-selected-ring-width`
+- States: `--graph-{success,info,warning,error}-{bg,border}`, `--graph-muted-opacity` (muted nodes, edges, labels and
+  group titles)
+- Edges: `--graph-edge`, `--graph-edge-width`, `--graph-edge-{success,error}`, `--graph-edge-label-font`,
   `--graph-edge-label-fg`
 - Group titles (styled like timeline track subtitles) and badges: `--graph-title-font`, `--graph-title-fg`, `--graph-badge-size`, `--graph-badge-bg`,
   `--graph-badge-fg` (a badge `color` overrides `--graph-badge-bg`)

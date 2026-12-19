@@ -278,7 +278,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Node colours and selection',
-    note: 'color on a group fills its nodes, like a timeline track colour; a node colour overrides it. A state (error, muted) replaces the colour. Click a node to select it (ring, darker fill), click again to unselect; selectedNode = "compile" on load.',
+    note: 'color on a group fills its nodes, like a timeline track colour; a node colour overrides it. A state (error, warning, ...) replaces the colour; muted keeps it and fades out. Click a node to select it (ring, darker fill), click again to unselect; selectedNode = "compile" on load.',
     spec: {
       groups: [
         { id: 'build', title: 'Build', col: 0, row: 0, color: '#5b8def', nodes: ['checkout', 'compile', { id: 'lint', color: '#8a6cf0' }] },
@@ -300,7 +300,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Highlight: time heat-map on load',
-    note: 'data.nodes[id].duration colours by duration across the graph: shortest green, longest red. Muted nodes (no data) stay dimmed; nodes without a duration keep their colour. Switch modes in the dropdown.',
+    note: 'data.nodes[id].duration colours by duration across the graph: shortest green, longest red. Muted nodes (no data) keep their heat and fade out; nodes without a duration keep their colour. Switch modes in the dropdown.',
     spec: {
       groups: [
         { id: 'build', title: 'Build', col: 0, row: 0, color: '#5b8def', nodes: ['checkout', 'compile', 'lint', 'no_duration'] },

@@ -135,7 +135,7 @@ export interface GraphLayout {
 
 export const DEFAULT_METRICS: GraphMetrics = {
   nodeWidth: 180,
-  nodeHeight: 44,
+  nodeHeight: 34,
   colGap: 80,
   rowGap: 32,
   padding: 24,

@@ -7,6 +7,7 @@ import { applyGraphData, layoutGraph, type GraphData, type GraphLayout, type Gra
 import { renderGraphHtml } from './render.ts';
 import { matchGraph, NO_MATCHES, type GraphSearchMatches } from './search.ts';
 import { hasNode, isClick, nodeInLayout, toggleNode } from './selection.ts';
+import { morphInnerHtml } from './morph.ts';
 import { fitZoom, MAX_ZOOM, MIN_ZOOM, wheelZoomFactor, ZOOM_STEP } from './zoom.ts';
 
 export const GRAPH_TAG_NAME = 'graph-view';
@@ -231,7 +232,7 @@ export class GraphElement extends HTMLElement {
   }
 
   #render(layout: GraphLayout, data: GraphData): void {
-    this.#content.innerHTML = renderGraphHtml(applyGraphData(layout, data));
+    morphInnerHtml(this.#content, renderGraphHtml(applyGraphData(layout, data)));
     // Sized by the unzoomed layout, so zooming changes only what is inside the viewport
     this.#viewport.style.setProperty('--graph-natural-height', `${layout.height}px`);
     this.#paintSearch(layout);

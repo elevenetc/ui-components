@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoverSelection, isDrag, NO_SELECTION, offsetAtPointer, pinSelection, releaseSelection } from './selection.ts';
+import { hoverSelection, isDrag, isPending, NO_SELECTION, replayTime, offsetAtPointer, pinSelection, releaseSelection } from './selection.ts';
 
 describe('hoverSelection', () => {
   it('follows the pointer while free', () => {
@@ -65,5 +65,28 @@ describe('isDrag', () => {
   it('counts travel in either direction as a drag', () => {
     expect(isDrag(100, 103)).toBe(true);
     expect(isDrag(100, 97)).toBe(true);
+  });
+});
+
+describe('replayTime', () => {
+  it('is the pinned time only', () => {
+    expect(replayTime({ pinned: true, at: 4 })).toBe(4);
+    expect(replayTime({ pinned: false, at: 4 })).toBeNull();
+    expect(replayTime(NO_SELECTION)).toBeNull();
+  });
+});
+
+describe('isPending', () => {
+  it('marks nodes starting after the time', () => {
+    expect(isPending(5, 4)).toBe(true);
+  });
+
+  it('treats started and running nodes as happened', () => {
+    expect(isPending(5, 5)).toBe(false);
+    expect(isPending(5, 6)).toBe(false);
+  });
+
+  it('marks nothing without a time', () => {
+    expect(isPending(5, null)).toBe(false);
   });
 });

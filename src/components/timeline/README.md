@@ -57,6 +57,9 @@ A vertical line across all bars and the ruler. Only the ruler reacts to the poin
 | Drag   | Holding the button down after pressing the ruler or the pinned line drags the pin; it follows the pointer even off the ruler |
 | Release | A click (no drag) on the pinned line itself (anywhere along it) releases it: it follows the pointer again |
 
+While pinned, nodes that start after the pinned time are dimmed (`--timeline-node-pending-opacity`): they haven't
+happened yet. A node running at that time counts as happened. The hover cursor dims nothing.
+
 ### Node selection
 
 | Action                     | Result                                  |
@@ -149,6 +152,7 @@ Set these CSS variables on the host:
 - `--timeline-details-width`, `--timeline-details-gap` (between timeline and panel), `--timeline-details-title-font`,
   `--timeline-details-font`, `--timeline-details-key-fg`, `--timeline-details-value-fg`, `--timeline-details-empty-fg`
 - `--timeline-subtitle-font`, `--timeline-subtitle-fg`, `--timeline-subtitle-gap` (between subtitle and its bar)
+- `--timeline-node-pending-opacity` (nodes after the pinned time)
 - `--timeline-cursor-width`, `--timeline-cursor-hover`, `--timeline-cursor-pinned`, `--timeline-cursor-hit-slop`
   (clickable width on each side of the pinned line)
 

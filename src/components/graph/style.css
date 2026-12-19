@@ -14,10 +14,13 @@
     --graph-node-bg: light-dark(#ffffff, #1f2329);
     --graph-node-fg: light-dark(#1f2329, #e6e9ee);
     --graph-node-border: light-dark(#9aa3ae, #59626d);
-    --graph-node-radius: 12px;
+    /* Node shape, text, rings and dimming match the timeline's nodes: in the combined view a node is the same event */
+    --graph-node-radius: 4px;
+    --graph-node-font: 12px/1 system-ui, sans-serif;
     /* Nodes with a `color` (group or node): filled like timeline nodes */
     --graph-node-colored-fg: light-dark(#ffffff, #f5f7fa);
     --graph-node-selected-ring: light-dark(#1f2329, #ffffff);
+    --graph-node-selected-ring-width: 2px;
 
     --graph-success-bg: light-dark(#b9ecc8, #1f4d2e);
     --graph-success-border: light-dark(#2f7d46, #4caf6e);
@@ -27,14 +30,13 @@
     --graph-warning-border: light-dark(#b7791f, #e0a43a);
     --graph-error-bg: light-dark(#f3a3a3, #5c2020);
     --graph-error-border: light-dark(#c92a2a, #ff6b6b);
-    --graph-muted-fg: light-dark(#a3a9b1, #6b737d);
-    --graph-muted-border: light-dark(#d9dce1, #4a525c);
+    /* Muted (what did not happen): keeps its colour and fades out, like the timeline's pending nodes */
+    --graph-muted-opacity: 0.3;
 
     --graph-edge: light-dark(#7d8590, #8b949e);
     --graph-edge-width: 1.5px;
     --graph-edge-success: light-dark(#5cb26f, #4caf6e);
     --graph-edge-error: light-dark(#c92a2a, #ff6b6b);
-    --graph-edge-muted: light-dark(#c4c9d0, #4a525c);
     --graph-edge-label-font: 9px/1 system-ui, sans-serif;
     --graph-edge-label-fg: light-dark(#4b5360, #a3abb5);
 
@@ -233,9 +235,9 @@
       --edge-width: calc(var(--graph-edge-width) * 2);
     }
 
-    /* The path not taken: dashed and faint, whatever the spec style */
+    /* The path not taken: dashed and faded, whatever the spec style */
     &[data-state='muted'] {
-      --edge-color: var(--graph-edge-muted);
+      opacity: var(--graph-muted-opacity);
 
       & [data-line] {
         stroke-dasharray: 4 3;
@@ -279,7 +281,7 @@
     }
 
     &[data-state='muted'] {
-      color: var(--graph-muted-fg);
+      opacity: var(--graph-muted-opacity);
     }
   }
 
@@ -304,7 +306,7 @@
   }
 
   [data-group][data-muted] [data-group-title] {
-    color: var(--graph-muted-fg);
+    opacity: var(--graph-muted-opacity);
   }
 
   [data-node] {
@@ -316,16 +318,19 @@
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    padding-inline: 10px;
+    padding-inline: 6px;
     border: 1px solid var(--node-border);
     border-radius: var(--graph-node-radius);
     background: var(--node-bg);
     color: var(--node-fg);
+    font: var(--graph-node-font);
 
-    /* A state (error, muted, ...) replaces the colour, foreground included */
-    &[data-colored]:not([data-state]) {
+    /* A state (error, warning, ...) replaces the colour, foreground included; muted keeps it and fades out.
+       Borderless look like timeline nodes: the border takes the fill colour (kept for equal geometry). */
+    &[data-colored]:not([data-state]),
+    &[data-colored][data-state='muted'] {
       --node-bg: var(--node-color);
-      --node-border: color-mix(in lab, var(--node-color), black 20%);
+      --node-border: var(--node-bg);
       --node-fg: var(--graph-node-colored-fg);
     }
 
@@ -353,9 +358,7 @@
     }
 
     &[data-state='muted'] {
-      --node-bg: transparent;
-      --node-border: var(--graph-muted-border);
-      --node-fg: var(--graph-muted-fg);
+      opacity: var(--graph-muted-opacity);
     }
   }
 
@@ -363,15 +366,22 @@
     cursor: pointer;
   }
 
+  /* Like timeline nodes: filled nodes lighten on hover and darken when selected, with an inset ring.
+     Unfilled ones (default and state colours) have nothing to lighten, so they get a faint ring instead. */
   [data-node]:hover:not([data-selected]) {
-    box-shadow: 0 0 0 2px color-mix(in lab, var(--graph-node-selected-ring) 25%, transparent);
+    box-shadow: inset 0 0 0 var(--graph-node-selected-ring-width) color-mix(in lab, var(--graph-node-selected-ring) 25%, transparent);
+
+    &:is([data-colored]:not([data-state]), [data-colored][data-state='muted'], [data-heat]) {
+      box-shadow: none;
+      background: color-mix(in lab, var(--node-bg), white 18%);
+    }
   }
 
   [data-node][data-selected] {
-    box-shadow: 0 0 0 2px var(--graph-node-selected-ring);
+    box-shadow: inset 0 0 0 var(--graph-node-selected-ring-width) var(--graph-node-selected-ring);
 
-    &[data-colored]:not([data-state]) {
-      --node-bg: color-mix(in lab, var(--node-color), black 22%);
+    &:is([data-colored]:not([data-state]), [data-colored][data-state='muted']) {
+      background: color-mix(in lab, var(--node-bg), black 22%);
     }
   }
 
@@ -400,10 +410,6 @@
     font: 700 9px/1 system-ui, sans-serif;
   }
 
-  [data-node][data-state='muted'] [data-badge] {
-    background: var(--graph-muted-border);
-  }
-
   [data-controls] {
     flex: none;
     display: flex;
@@ -411,19 +417,19 @@
   }
 
   /* Search: matches get a ring, the rest fade out; edges stay only between two matches */
-  /* After colours and states: the heat wins, except on muted nodes (what did not happen stays dimmed).
+  /* After colours and states: the heat wins; muted nodes keep the heat and fade out, like the timeline's pending nodes.
      --heat (0..1) is rendered on every node with a duration, so switching needs no re-render.
      Two segments: cold -> mid over the first half, then -> hot; a direct cold/hot mix turns muddy in the middle. */
   [data-highlight-mode='heatmap'] {
     --graph-node-match-ring: var(--graph-heatmap-match-ring);
 
-    & [data-node][data-heat]:not([data-state='muted']) {
+    & [data-node][data-heat] {
       --node-bg: color-mix(
         in oklch,
         var(--graph-heatmap-hot) calc(clamp(0, var(--heat, 0) * 2 - 1, 1) * 100%),
         color-mix(in oklch, var(--graph-heatmap-mid) calc(clamp(0, var(--heat, 0) * 2, 1) * 100%), var(--graph-heatmap-cold))
       );
-      --node-border: color-mix(in lab, var(--node-bg), black 20%);
+      --node-border: var(--node-bg);
       --node-fg: var(--graph-node-colored-fg);
 
       &[data-selected] {
@@ -434,7 +440,7 @@
 
   [data-searching] {
     & [data-node][data-match]:not([data-selected]) {
-      box-shadow: 0 0 0 2px var(--graph-node-match-ring);
+      box-shadow: inset 0 0 0 var(--graph-node-selected-ring-width) var(--graph-node-match-ring);
     }
 
     & [data-node]:not([data-match]),
@@ -445,9 +451,14 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    [data-node],
+    /* Same as timeline nodes. Works across data updates because the element patches the DOM instead of replacing it */
+    [data-node] {
+      transition: background-color 120ms, opacity 120ms;
+    }
+
     [data-edge],
-    [data-edge-label] {
+    [data-edge-label],
+    [data-group-title] {
       transition: opacity 120ms;
     }
   }

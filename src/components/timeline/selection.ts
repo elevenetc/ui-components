@@ -7,6 +7,16 @@ export type TimeSelection = { pinned: false; at: number | null } | { pinned: tru
 
 export const NO_SELECTION: TimeSelection = { pinned: false, at: null };
 
+/** Time that splits happened from pending nodes: only a pinned cursor replays the timeline; a hovering one doesn't. */
+export function replayTime(selection: TimeSelection): number | null {
+  return selection.pinned ? selection.at : null;
+}
+
+/** A node is pending when it starts after the replay time; one running at that time has already happened. */
+export function isPending(start: number, at: number | null): boolean {
+  return at !== null && at < start;
+}
+
 /** Pointer moved to `at`, or left the ruler (`null`). A pinned cursor ignores it. */
 export function hoverSelection(selection: TimeSelection, at: number | null): TimeSelection {
   return selection.pinned ? selection : { pinned: false, at };
