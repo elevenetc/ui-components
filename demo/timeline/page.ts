@@ -36,6 +36,16 @@ function renderCase(demoCase: DemoCase): HTMLElement {
       : 'Node: hover to highlight, click to select';
   };
   timeline.addEventListener('nodeselect', showNodeSelection);
+  const search = document.createElement('p');
+  search.className = 'meta';
+  section.append(search);
+  const showSearch = (): void => {
+    const count = timeline.searchMatches.length;
+    search.textContent = timeline.searchQuery.trim()
+      ? `Search "${timeline.searchQuery}": ${count} match${count === 1 ? '' : 'es'}`
+      : 'Search: type in the field next to the zoom buttons';
+  };
+  timeline.addEventListener('searchchange', showSearch);
 
   const startedAt = performance.now();
   try {
@@ -45,8 +55,10 @@ function renderCase(demoCase: DemoCase): HTMLElement {
     else timeline.nodes = demoCase.nodes ?? [];
     if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;
     if (demoCase.selectedNode) timeline.selectedNode = demoCase.selectedNode;
+    if (demoCase.searchQuery) timeline.searchQuery = demoCase.searchQuery;
     showSelection();
     showNodeSelection();
+    showSearch();
     const elapsed = (performance.now() - startedAt).toFixed(1);
     const count = timeline.tracks.reduce((sum, track) => sum + track.nodes.length, 0);
     const tracks = timeline.tracks.length > 1 ? `${timeline.tracks.length} tracks, ` : '';

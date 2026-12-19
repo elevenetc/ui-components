@@ -40,6 +40,13 @@
     --timeline-subtitle-font: 500 12px/1.2 system-ui, sans-serif;
     --timeline-subtitle-fg: light-dark(#4b5563, #b4bcc6);
     --timeline-subtitle-gap: 4px;
+    /* Search field and its effect on nodes */
+    --timeline-search-width: 180px;
+    --timeline-search-bg: light-dark(#ffffff, #1f2329);
+    --timeline-search-fg: var(--timeline-title-fg);
+    --timeline-search-border: var(--timeline-track-border);
+    --timeline-node-match-ring: light-dark(#f59f00, #ffd43b);
+    --timeline-node-dimmed-opacity: 0.3;
 
     display: block;
     color-scheme: light dark;
@@ -148,6 +155,29 @@
     gap: 2px;
   }
 
+  [data-search] {
+    flex: 0 1 var(--timeline-search-width);
+    min-width: 0;
+    box-sizing: border-box;
+    height: var(--timeline-control-size);
+    margin: 0;
+    padding-inline: 8px;
+    border: 1px solid var(--timeline-search-border);
+    border-radius: var(--timeline-node-radius);
+    background: var(--timeline-search-bg);
+    color: var(--timeline-search-fg);
+    font: var(--timeline-font);
+
+    &::placeholder {
+      color: var(--timeline-ruler-fg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--timeline-node-bg);
+      outline-offset: -1px;
+    }
+  }
+
   [data-zoom] {
     all: unset;
     box-sizing: border-box;
@@ -224,9 +254,21 @@
     }
   }
 
+  /* Search: matches get a ring, the rest fade out but stay in place and clickable */
+  [data-searching] [data-timeline-node] {
+    /* The click selection keeps its own ring */
+    &[data-match]:not([data-selected]) {
+      box-shadow: inset 0 0 0 var(--timeline-node-selected-ring-width) var(--timeline-node-match-ring);
+    }
+
+    &:not([data-match]) {
+      opacity: var(--timeline-node-dimmed-opacity);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     [data-timeline-node] {
-      transition: background-color 120ms;
+      transition: background-color 120ms, opacity 120ms;
     }
   }
 

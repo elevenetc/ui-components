@@ -8,6 +8,7 @@ import { formatDuration, type TimeFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
 import { assertValidNodeRef, nodeInTracks, toggleNode, type NodeRef } from './nodeSelection.ts';
 import { renderTicksHtml, renderTimelineHtml } from './render.ts';
+import { matchNodes, normalizeQuery } from './search.ts';
 import {
   hoverSelection,
   NO_SELECTION,
@@ -32,6 +33,12 @@ export interface NodeSelectEventDetail {
   node: NodeRef | null;
 }
 
+export interface SearchEventDetail {
+  query: string;
+  /** Nodes whose name contains the query; empty when the query is blank. */
+  matches: readonly NodeRef[];
+}
+
 // Distance between ruler marks; room for a label such as 12:34:56 plus breathing space
 const MIN_TICK_SPACING_PX = 80;
 
@@ -40,6 +47,7 @@ const SHELL_HTML =
   `<div data-root>` +
   `<div data-header>` +
   `<div data-title><slot name="title"></slot></div>` +
+  `<input type="search" data-search placeholder="Search" aria-label="Search nodes" autocomplete="off" spellcheck="false">` +
   `<div data-controls role="group" aria-label="Zoom">` +
   `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
   `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
@@ -63,6 +71,8 @@ export class TimelineElement extends HTMLElement {
   #empty = true;
   #selection: TimeSelection = NO_SELECTION;
   #selectedNode: NodeRef | null = null;
+  #searchQuery = '';
+  #searchMatches: readonly NodeRef[] = [];
   /** Offsets covered by the rendered ticks; `null` forces a re-render. */
   #tickWindow: TickWindow | null = null;
   /** Last pointer x over the ruler (viewport px), `null` while the pointer is outside it. */
@@ -79,6 +89,7 @@ export class TimelineElement extends HTMLElement {
   readonly #scrollSync = createScrollSync();
   readonly #zoomOutButton: HTMLButtonElement;
   readonly #zoomInButton: HTMLButtonElement;
+  readonly #searchInput: HTMLInputElement;
   // Collisions, ticks and the zoom limit depend on rendered pixel width, so all are refreshed whenever the size changes
   readonly #resizeObserver = new ResizeObserver(() => {
     this.#applyZoom(this.#zoom);
@@ -97,6 +108,8 @@ export class TimelineElement extends HTMLElement {
     this.#zoomInButton = this.#root.querySelector('[data-zoom="in"]')!;
     this.#zoomOutButton.addEventListener('click', () => this.zoomOut());
     this.#zoomInButton.addEventListener('click', () => this.zoomIn());
+    this.#searchInput = this.#root.querySelector('[data-search]')!;
+    this.#searchInput.addEventListener('input', () => this.#onSearchInput());
     // Not passive: horizontal gestures are taken over (preventDefault) so they scroll from anywhere in the component
     this.#root.querySelector('[data-root]')!.addEventListener('wheel', (event) => this.#onWheel(event as WheelEvent), {
       passive: false,
@@ -118,7 +131,7 @@ export class TimelineElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode']);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery']);
     this.#resizeObserver.observe(this);
   }
 
@@ -139,6 +152,7 @@ export class TimelineElement extends HTMLElement {
     this.#tracks = tracks;
     this.#selectedNode = nodeInTracks(this.#selectedNode, tracks);
     this.#paintSelectedNode();
+    this.#updateSearch();
   }
 
   /** Shorthand for a single track. Reads the first track's nodes. */
@@ -158,6 +172,7 @@ export class TimelineElement extends HTMLElement {
   set formatTime(formatTime: TimeFormatter) {
     this.#render(this.#tracks, formatTime);
     this.#formatTime = formatTime;
+    this.#paintSearch();
   }
 
   /** Seconds per value unit (1 for seconds, 0.001 for milliseconds), so ruler steps land on round durations. */
@@ -204,6 +219,23 @@ export class TimelineElement extends HTMLElement {
     assertValidNodeRef(node, this.#tracks);
     this.#selectedNode = node === null ? null : { track: node.track, index: node.index };
     this.#paintSelectedNode();
+  }
+
+  /** Text in the search field. Nodes whose name contains it (case-insensitive) are marked; the rest are dimmed. */
+  get searchQuery(): string {
+    return this.#searchQuery;
+  }
+
+  set searchQuery(query: string) {
+    if (typeof query !== 'string') throw new TypeError(`searchQuery must be a string, got ${typeof query}`);
+    this.#searchQuery = query;
+    if (this.#searchInput.value !== query) this.#searchInput.value = query;
+    this.#updateSearch();
+  }
+
+  /** Nodes matching `searchQuery`, in track then input order. Empty when the query is blank. */
+  get searchMatches(): readonly NodeRef[] {
+    return this.#searchMatches;
   }
 
   zoomIn(): void {
@@ -288,6 +320,34 @@ export class TimelineElement extends HTMLElement {
     this.#bars
       .querySelector(`[data-track="${selected.track}"] > [data-index="${selected.index}"]`)
       ?.setAttribute('data-selected', '');
+  }
+
+  #onSearchInput(): void {
+    this.searchQuery = this.#searchInput.value;
+    this.dispatchEvent(
+      new CustomEvent<SearchEventDetail>('searchchange', {
+        detail: { query: this.#searchQuery, matches: this.#searchMatches },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  #updateSearch(): void {
+    this.#searchMatches = matchNodes(this.#tracks, this.#searchQuery);
+    this.#paintSearch();
+  }
+
+  // One pass over the lanes instead of a lookup per match: a short query can match thousands of nodes
+  #paintSearch(): void {
+    const active = normalizeQuery(this.#searchQuery) !== '';
+    this.#bars.toggleAttribute('data-searching', active);
+    const matched = new Set(this.#searchMatches.map(({ track, index }) => `${track}:${index}`));
+    this.#bars.querySelectorAll<HTMLElement>('[data-lane]').forEach((lane) => {
+      for (const node of lane.children) {
+        node.toggleAttribute('data-match', matched.has(`${lane.dataset.track}:${(node as HTMLElement).dataset.index}`));
+      }
+    });
   }
 
   #dispatchTimeSelect(): void {
@@ -453,5 +513,6 @@ declare global {
   interface HTMLElementEventMap {
     timeselect: CustomEvent<TimeSelectEventDetail>;
     nodeselect: CustomEvent<NodeSelectEventDetail>;
+    searchchange: CustomEvent<SearchEventDetail>;
   }
 }

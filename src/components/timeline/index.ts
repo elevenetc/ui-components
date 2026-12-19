@@ -14,8 +14,10 @@ export {
   TimelineElement,
   defineTimelineElement,
   type NodeSelectEventDetail,
+  type SearchEventDetail,
   type TimeSelectEventDetail,
 } from './element.ts';
+export { matchNodes, normalizeQuery } from './search.ts';
 export { nodeInTracks, sameNode, toggleNode, type NodeRef } from './nodeSelection.ts';
 export {
   hoverSelection,

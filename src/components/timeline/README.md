@@ -27,6 +27,9 @@ document.body.append(timeline);
 | `timeselect` event           | `detail: { time: number \| null }`. Fired when a click pins, moves or releases the cursor |
 | `selectedNode`               | `{ track, index }` (position in `tracks[track].nodes`) or `null`. Kept across data updates while the position exists |
 | `nodeselect` event           | `detail: { node: { track, index } \| null }`. Fired when a click selects or unselects a node |
+| `searchQuery`                | Text of the search field (default `''`). Setting it updates the field and the matches   |
+| `searchMatches`              | `{ track, index }[]` of nodes matching `searchQuery`, in track then input order; `[]` when blank |
+| `searchchange` event         | `detail: { query, matches }`. Fired when the user types in the search field              |
 
 ### Times
 
@@ -58,6 +61,13 @@ A vertical line across all bars and the ruler. Only the ruler reacts to the poin
 
 `index` refers to the input order of `nodes`, not the time order. Nodes hidden by collisions can't be clicked; zoom in.
 
+### Search
+
+A search field sits left of the zoom buttons. Nodes whose name contains the trimmed query (case-insensitive) in any
+track get a ring (`--timeline-node-match-ring`); the others are dimmed (`--timeline-node-dimmed-opacity`) but stay in
+place and clickable. A blank query clears the search. Matches survive data updates (they are recomputed) and don't
+change the click selection, which keeps its own ring. Matches hidden by collisions appear when zoomed in.
+
 ### Title
 
 Put the title in the `title` slot; it shares the header row with the zoom controls:
@@ -79,6 +89,8 @@ Set these CSS variables on the host:
 - `--timeline-ruler-height`, `--timeline-ruler-fg`, `--timeline-ruler-line`, `--timeline-font`, `--timeline-ruler-font`
 - `--timeline-panel-bg`, `--timeline-panel-border`, `--timeline-panel-padding`, `--timeline-panel-radius`,
   `--timeline-title-font`, `--timeline-title-fg`, `--timeline-control-size`
+- `--timeline-search-width`, `--timeline-search-bg`, `--timeline-search-fg`, `--timeline-search-border`,
+  `--timeline-node-match-ring`, `--timeline-node-dimmed-opacity`
 - `--timeline-subtitle-font`, `--timeline-subtitle-fg`, `--timeline-subtitle-gap` (between subtitle and its bar)
 - `--timeline-cursor-width`, `--timeline-cursor-hover`, `--timeline-cursor-pinned`, `--timeline-cursor-hit-slop`
   (clickable width on each side of the pinned line)
@@ -94,6 +106,7 @@ Set these CSS variables on the host:
 | `zoom.ts`       | Zoom limits and scroll anchoring                                      |
 | `selection.ts`  | Time cursor state transitions, pointer x → time                       |
 | `nodeSelection.ts` | Node selection toggle and validation                               |
+| `search.ts`     | Query normalization, node name matching                               |
 | `format.ts`     | Default time formatter                                                |
 | `element.ts`    | Custom element: shell, state, measuring, scroll sync, wheel           |
 | `style.css`     | All styling; geometry from CSS variables                              |

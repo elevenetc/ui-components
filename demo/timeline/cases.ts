@@ -15,6 +15,8 @@ export interface DemoCase {
   selectedTime?: number;
   /** Selected node on load. */
   selectedNode?: NodeRef;
+  /** Search field text on load. */
+  searchQuery?: string;
 }
 
 const formatUtcClock: TimeFormatter = (_offset, value) => new Date(value).toISOString().slice(11, 16);
@@ -122,6 +124,34 @@ export const demoCases: DemoCase[] = [
       // Unsorted on purpose: index refers to the input order, not the time order
       { label: 'test', nodes: [{ name: 'integration', start: 165, end: 260 }, { name: 'unit', start: 96, end: 160 }] },
     ],
+  },
+  {
+    title: 'Search: query on load',
+    note: 'searchQuery = "init". Case-insensitive substring over node names in every track; matches get a ring, the rest are dimmed. Clear the field to reset.',
+    searchQuery: 'init',
+    selectedNode: { track: 1, index: 0 },
+    tracks: [
+      {
+        subtitle: 'VMs',
+        nodes: [
+          { name: 'Initialization', start: 0, end: 22 },
+          { name: 'Downloading', start: 25, end: 65 },
+          { name: 'Finished', start: 66, end: 70 },
+        ],
+      },
+      {
+        subtitle: 'Memory',
+        nodes: [
+          { name: 'Initialization', start: 7, end: 29 },
+          { name: 'Downloading', start: 30, end: 65 },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Search: 10,000 elements',
+    note: 'Type e.g. "node-12" to mark 111 of 10,000 nodes; matches hidden by collisions show up when zoomed in.',
+    nodes: generateSequential(10_000, 3),
   },
   {
     title: 'Composite: different ranges and an empty track',
