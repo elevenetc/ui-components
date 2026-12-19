@@ -17,6 +17,10 @@ export interface DemoCase {
   selectedNode?: NodeRef;
   /** Search field text on load. */
   searchQuery?: string;
+  /** Shows the details panel. */
+  details?: boolean;
+  /** Custom empty-state text for the details panel (`details-empty` slot). */
+  detailsEmpty?: string;
 }
 
 const formatUtcClock: TimeFormatter = (_offset, value) => new Date(value).toISOString().slice(11, 16);
@@ -51,7 +55,81 @@ function generateTracks(count: number, nodesPerTrack: number): TimelineTrack[] {
   }));
 }
 
+const deploymentTracks: TimelineTrack[] = [
+  {
+    subtitle: 'VMs',
+    nodes: [
+      {
+        name: 'Initialization',
+        start: 0,
+        end: 22,
+        metadata: { instance: 'i-0a1b2c3d4e5f', type: 'm6i.xlarge', zone: 'eu-west-1a' },
+      },
+      {
+        name: 'Downloading',
+        start: 25,
+        end: 65,
+        metadata: { image: 'registry.example.com/app:1.42.0', size: '1.8 GB', source: 'ECR' },
+      },
+    ],
+  },
+  {
+    subtitle: 'Memory',
+    nodes: [
+      { name: 'Initialization', start: 7, end: 29, metadata: { allocated: '16 GiB', swap: 'disabled' } },
+      // No metadata on purpose
+      { name: 'Downloading', start: 30, end: 65 },
+    ],
+  },
+];
+
 export const demoCases: DemoCase[] = [
+  {
+    title: 'Details panel: nothing selected',
+    note: 'details attribute set. Click a node to show its name, times and metadata on the right; click it again to clear.',
+    details: true,
+    tracks: deploymentTracks,
+  },
+  {
+    title: 'Details panel: selected on load',
+    note: 'selectedNode = {track: 0, index: 1}. Memory / Downloading has no metadata.',
+    details: true,
+    selectedNode: { track: 0, index: 1 },
+    tracks: deploymentTracks,
+  },
+  {
+    title: 'Details panel: long and many entries',
+    note: 'Long keys and values wrap; many entries scroll inside the panel instead of stretching the timeline. Custom empty text via the details-empty slot.',
+    details: true,
+    detailsEmpty: 'Pick a step to inspect it',
+    selectedNode: { track: 0, index: 0 },
+    tracks: [
+      {
+        label: 'steps',
+        nodes: [
+          {
+            name: 'a-step-with-a-very-long-name-that-has-to-wrap-in-the-panel',
+            start: 0,
+            end: 40,
+            metadata: Object.fromEntries([
+              ['a-very-long-metadata-key-without-any-spaces-at-all', 'value'],
+              ['url', 'https://example.com/some/really/long/path/that/does/not/fit/in/the/panel?with=query&and=more'],
+              ['multiline', 'first line\nsecond line'],
+              ['html', '<b>escaped</b>'],
+              ...Array.from({ length: 20 }, (_, index) => [`key-${index}`, `value-${index}`]),
+            ]),
+          },
+          { name: 'empty metadata', start: 42, end: 60, metadata: {} },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Invalid metadata',
+    note: 'A non-string metadata value: the element throws; the error is shown below.',
+    details: true,
+    nodes: [{ name: 'broken', start: 0, end: 10, metadata: { cpu: 4 as unknown as string } }],
+  },
   {
     title: 'Composite: CI pipeline',
     note: 'Tracks share time, ruler, zoom and scroll.',

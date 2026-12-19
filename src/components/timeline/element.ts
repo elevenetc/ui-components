@@ -7,7 +7,7 @@ import { HIDDEN, joinAttribute, resolveCollisions, timesFit } from './collisions
 import { formatDuration, type TimeFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
 import { assertValidNodeRef, nodeInTracks, toggleNode, type NodeRef } from './nodeSelection.ts';
-import { renderTicksHtml, renderTimelineHtml } from './render.ts';
+import { renderDetailsHtml, renderTicksHtml, renderTimelineHtml } from './render.ts';
 import { matchNodes, normalizeQuery } from './search.ts';
 import {
   hoverSelection,
@@ -44,6 +44,7 @@ const MIN_TICK_SPACING_PX = 80;
 
 // Static shell: rendered once, so controls keep focus and scroll position survives data updates
 const SHELL_HTML =
+  `<div data-layout>` +
   `<div data-root>` +
   `<div data-header>` +
   `<div data-title><slot name="title"></slot></div>` +
@@ -58,6 +59,14 @@ const SHELL_HTML =
   `<div data-ruler-viewport><div data-ruler-content></div></div>` +
   `<div data-cursor-layer aria-hidden="true"><div data-cursor-content><div data-cursor></div></div></div>` +
   `</div>` +
+  `</div>` +
+  // Hidden unless the host has the `details` attribute
+  `<aside data-details aria-label="Node details">` +
+  `<div data-details-scroll>` +
+  `<div data-details-empty><slot name="details-empty">Select a timeline item</slot></div>` +
+  `<div data-details-content aria-live="polite"></div>` +
+  `</div>` +
+  `</aside>` +
   `</div>`;
 
 export class TimelineElement extends HTMLElement {
@@ -90,7 +99,10 @@ export class TimelineElement extends HTMLElement {
   readonly #zoomOutButton: HTMLButtonElement;
   readonly #zoomInButton: HTMLButtonElement;
   readonly #searchInput: HTMLInputElement;
-  // Collisions, ticks and the zoom limit depend on rendered pixel width, so all are refreshed whenever the size changes
+  readonly #details: HTMLElement;
+  readonly #detailsContent: HTMLElement;
+  // Collisions, ticks and the zoom limit depend on rendered pixel width, so all are refreshed whenever the size changes.
+  // Observes the ruler viewport, not the host: toggling the details panel changes the track width at a fixed host size.
   readonly #resizeObserver = new ResizeObserver(() => {
     this.#applyZoom(this.#zoom);
   });
@@ -110,6 +122,8 @@ export class TimelineElement extends HTMLElement {
     this.#zoomInButton.addEventListener('click', () => this.zoomIn());
     this.#searchInput = this.#root.querySelector('[data-search]')!;
     this.#searchInput.addEventListener('input', () => this.#onSearchInput());
+    this.#details = this.#root.querySelector('[data-details]')!;
+    this.#detailsContent = this.#root.querySelector('[data-details-content]')!;
     // Not passive: horizontal gestures are taken over (preventDefault) so they scroll from anywhere in the component
     this.#root.querySelector('[data-root]')!.addEventListener('wheel', (event) => this.#onWheel(event as WheelEvent), {
       passive: false,
@@ -128,11 +142,12 @@ export class TimelineElement extends HTMLElement {
     this.#rulerViewport.addEventListener('scroll', () => this.#onScroll(), { passive: true });
     this.#render(this.#tracks, this.#formatTime);
     this.#updateZoomButtons();
+    this.#paintDetails();
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery']);
-    this.#resizeObserver.observe(this);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery', 'details']);
+    this.#resizeObserver.observe(this.#rulerViewport);
   }
 
   disconnectedCallback(): void {
@@ -152,6 +167,7 @@ export class TimelineElement extends HTMLElement {
     this.#tracks = tracks;
     this.#selectedNode = nodeInTracks(this.#selectedNode, tracks);
     this.#paintSelectedNode();
+    this.#paintDetails();
     this.#updateSearch();
   }
 
@@ -173,6 +189,7 @@ export class TimelineElement extends HTMLElement {
     this.#render(this.#tracks, formatTime);
     this.#formatTime = formatTime;
     this.#paintSearch();
+    this.#paintDetails();
   }
 
   /** Seconds per value unit (1 for seconds, 0.001 for milliseconds), so ruler steps land on round durations. */
@@ -219,6 +236,16 @@ export class TimelineElement extends HTMLElement {
     assertValidNodeRef(node, this.#tracks);
     this.#selectedNode = node === null ? null : { track: node.track, index: node.index };
     this.#paintSelectedNode();
+    this.#paintDetails();
+  }
+
+  /** Shows a panel on the right with the selected node's name, times and `metadata`. Reflects the `details` attribute. */
+  get details(): boolean {
+    return this.hasAttribute('details');
+  }
+
+  set details(enabled: boolean) {
+    this.toggleAttribute('details', enabled);
   }
 
   /** Text in the search field. Nodes whose name contains it (case-insensitive) are marked; the rest are dimmed. */
@@ -303,6 +330,7 @@ export class TimelineElement extends HTMLElement {
     const clicked = { track: Number(lane.dataset.track), index: Number(node.dataset.index) };
     this.#selectedNode = toggleNode(this.#selectedNode, clicked);
     this.#paintSelectedNode();
+    this.#paintDetails();
     this.dispatchEvent(
       new CustomEvent<NodeSelectEventDetail>('nodeselect', {
         detail: { node: this.#selectedNode },
@@ -320,6 +348,24 @@ export class TimelineElement extends HTMLElement {
     this.#bars
       .querySelector(`[data-track="${selected.track}"] > [data-index="${selected.index}"]`)
       ?.setAttribute('data-selected', '');
+  }
+
+  // Painted while the panel is hidden too: one node is cheap, and toggling `details` needs no extra hook
+  #paintDetails(): void {
+    const ref = this.#selectedNode;
+    const node = ref === null ? undefined : this.#tracks[ref.track]?.nodes[ref.index];
+    this.#details.toggleAttribute('data-has-node', node !== undefined);
+    if (node === undefined) {
+      this.#detailsContent.replaceChildren();
+      return;
+    }
+    const format = (value: number): string => this.#formatTime(value - this.#origin, value);
+    this.#detailsContent.innerHTML = renderDetailsHtml({
+      name: node.name,
+      from: format(node.start),
+      to: format(node.end),
+      metadata: node.metadata,
+    });
   }
 
   #onSearchInput(): void {

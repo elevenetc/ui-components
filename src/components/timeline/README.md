@@ -18,7 +18,7 @@ document.body.append(timeline);
 
 | Member                       | Description                                                                              |
 |------------------------------|------------------------------------------------------------------------------------------|
-| `tracks`                     | `{ label?, subtitle?, nodes: { name, start, end }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar; `label` is the accessible name (defaults to `subtitle`) |
+| `tracks`                     | `{ label?, subtitle?, nodes: { name, start, end, metadata? }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar; `label` is the accessible name (defaults to `subtitle`) |
 | `nodes`                      | Shorthand for a single track                                                             |
 | `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
@@ -27,6 +27,7 @@ document.body.append(timeline);
 | `timeselect` event           | `detail: { time: number \| null }`. Fired when a click pins, moves or releases the cursor |
 | `selectedNode`               | `{ track, index }` (position in `tracks[track].nodes`) or `null`. Kept across data updates while the position exists |
 | `nodeselect` event           | `detail: { node: { track, index } \| null }`. Fired when a click selects or unselects a node |
+| `details` (attribute/property) | Shows the details panel on the right (default off). See [Details panel](#details-panel) |
 | `searchQuery`                | Text of the search field (default `''`). Setting it updates the field and the matches   |
 | `searchMatches`              | `{ track, index }[]` of nodes matching `searchQuery`, in track then input order; `[]` when blank |
 | `searchchange` event         | `detail: { query, matches }`. Fired when the user types in the search field              |
@@ -68,6 +69,21 @@ track get a ring (`--timeline-node-match-ring`); the others are dimmed (`--timel
 place and clickable. A blank query clears the search. Matches survive data updates (they are recomputed) and don't
 change the click selection, which keeps its own ring. Matches hidden by collisions appear when zoomed in.
 
+### Details panel
+
+With the `details` attribute (or `timeline.details = true`), a panel sits to the right of the timeline, as tall as it.
+
+| State           | Content                                                                         |
+|-----------------|---------------------------------------------------------------------------------|
+| Nothing selected | "Select a timeline item", or the content of the `details-empty` slot           |
+| Node selected   | Name, start – end (via `formatTime`) and `metadata` (`Record<string, string>`) as key/value pairs in input order; "No metadata" when absent or empty |
+
+Long keys and values wrap; many entries scroll inside the panel. A non-object `metadata` or a non-string value throws.
+
+```html
+<timeline-view details><span slot="details-empty">Pick a step</span></timeline-view>
+```
+
 ### Title
 
 Put the title in the `title` slot; it shares the header row with the zoom controls:
@@ -91,6 +107,8 @@ Set these CSS variables on the host:
   `--timeline-title-font`, `--timeline-title-fg`, `--timeline-control-size`
 - `--timeline-search-width`, `--timeline-search-bg`, `--timeline-search-fg`, `--timeline-search-border`,
   `--timeline-node-match-ring`, `--timeline-node-dimmed-opacity`
+- `--timeline-details-width`, `--timeline-details-gap` (between timeline and panel), `--timeline-details-title-font`,
+  `--timeline-details-font`, `--timeline-details-key-fg`, `--timeline-details-value-fg`, `--timeline-details-empty-fg`
 - `--timeline-subtitle-font`, `--timeline-subtitle-fg`, `--timeline-subtitle-gap` (between subtitle and its bar)
 - `--timeline-cursor-width`, `--timeline-cursor-hover`, `--timeline-cursor-pinned`, `--timeline-cursor-hit-slop`
   (clickable width on each side of the pinned line)
@@ -101,7 +119,7 @@ Set these CSS variables on the host:
 |-----------------|-----------------------------------------------------------------------|
 | `model.ts`      | `composeTimeline`: shared origin and span, per-track items             |
 | `ticks.ts`      | Ruler tick step, visible tick window                                   |
-| `render.ts`     | Layout → `{ bars, ruler }` HTML strings; ticks → HTML                 |
+| `render.ts`     | Layout → `{ bars, ruler }` HTML strings; ticks and node details → HTML |
 | `collisions.ts` | Pure decisions over measured rects: hide, merge, node times fit       |
 | `zoom.ts`       | Zoom limits and scroll anchoring                                      |
 | `selection.ts`  | Time cursor state transitions, pointer x → time                       |

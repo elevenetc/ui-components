@@ -15,6 +15,13 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   heading.slot = 'title';
   meta.className = 'meta';
   if (demoCase.hostStyle) timeline.setAttribute('style', demoCase.hostStyle);
+  if (demoCase.details) timeline.details = true;
+  if (demoCase.detailsEmpty) {
+    const empty = document.createElement('span');
+    empty.slot = 'details-empty';
+    empty.textContent = demoCase.detailsEmpty;
+    timeline.append(empty);
+  }
   selection.className = 'meta';
   nodeSelection.className = 'meta';
   timeline.append(heading);

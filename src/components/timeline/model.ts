@@ -2,6 +2,8 @@ export interface TimelineNode {
   name: string;
   start: number;
   end: number;
+  /** Shown in the details panel when the node is selected. */
+  metadata?: Readonly<Record<string, string>>;
 }
 
 /** One bar of a composite timeline. */
@@ -73,5 +75,14 @@ function assertValidNode(node: TimelineNode, trackIndex: number, index: number):
   }
   if (node.end < node.start) {
     throw new RangeError(`${where} "${node.name}": end (${node.end}) is before start (${node.start})`);
+  }
+  if (node.metadata === undefined) return;
+  if (typeof node.metadata !== 'object' || node.metadata === null || Array.isArray(node.metadata)) {
+    throw new TypeError(`${where} "${node.name}": metadata must be an object of strings`);
+  }
+  for (const [key, value] of Object.entries(node.metadata)) {
+    if (typeof value !== 'string') {
+      throw new TypeError(`${where} "${node.name}": metadata "${key}" must be a string, got ${typeof value}`);
+    }
   }
 }

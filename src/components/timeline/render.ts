@@ -45,6 +45,30 @@ export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeForma
   };
 }
 
+export interface NodeDetails {
+  name: string;
+  /** Formatted start and end times. */
+  from: string;
+  to: string;
+  metadata?: Readonly<Record<string, string>>;
+}
+
+/** Details panel content for the selected node: name, time range and metadata in input order. */
+export function renderDetailsHtml({ name, from, to, metadata }: NodeDetails): string {
+  const entries = Object.entries(metadata ?? {});
+  const body =
+    entries.length === 0
+      ? `<p data-details-none>No metadata</p>`
+      : `<dl data-metadata>` +
+        entries.map(([key, value]) => `<div data-entry><dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('') +
+        `</dl>`;
+  return (
+    `<h3 data-details-title>${escapeHtml(name)}</h3>` +
+    `<p data-details-times>${escapeHtml(from)} – ${escapeHtml(to)}</p>` +
+    body
+  );
+}
+
 /** Ruler marks at the given offsets, labelled to the right of the mark. */
 export function renderTicksHtml(
   ticks: readonly number[],
