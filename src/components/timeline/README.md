@@ -130,6 +130,9 @@ Invalid input (end before start, non-finite values) throws, and the previous sta
 
 ## Theming
 
+Colours use `light-dark()`; the host sets `color-scheme: light dark`, so it follows the OS. To follow a page
+theme switch instead, set `timeline-view { color-scheme: inherit; }` and put `color-scheme` on the page root.
+
 Set these CSS variables on the host:
 - `--timeline-height`, `--timeline-padding`, `--timeline-gap`, `--timeline-track-gap`
 - `--timeline-node-bg`, `--timeline-node-fg`, `--timeline-node-radius`, `--timeline-node-time-font`, `--timeline-node-time-fg`

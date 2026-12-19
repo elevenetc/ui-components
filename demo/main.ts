@@ -1,4 +1,5 @@
 import { tabs, type DemoTab } from './tabs.ts';
+import { mountThemeSwitch } from './theme.ts';
 
 const nav = document.getElementById('tabs')!;
 const content = document.getElementById('content')!;
@@ -48,5 +49,6 @@ async function render(): Promise<void> {
   page.mount(content);
 }
 
+mountThemeSwitch(document.getElementById('theme') as HTMLButtonElement);
 addEventListener('popstate', () => void render());
 void render();

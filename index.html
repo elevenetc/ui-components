@@ -3,26 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <title>UI components</title>
+    <script>
+      // Inline so the saved theme applies before first paint (the module script runs after parsing)
+      document.documentElement.dataset.theme =
+        localStorage.getItem('demo-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
     <style>
-      body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
-      header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 24px; padding: 0 40px; background: #fff; border-bottom: 1px solid #e3e6ea; }
+      :root { color-scheme: light; }
+      :root[data-theme='dark'] { color-scheme: dark; }
+      /* Components declare `color-scheme: light dark` (follow the OS); make them follow the page switch instead */
+      graph-view, timeline-view { color-scheme: inherit; }
+      body { margin: 0; font-family: system-ui, sans-serif; color: light-dark(#222, #e6e9ee); background: light-dark(#fff, #16191d); }
+      header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 24px; padding: 0 40px; background: light-dark(#fff, #16191d); border-bottom: 1px solid light-dark(#e3e6ea, #2c3138); }
       header h1 { margin: 0; font-size: 15px; font-weight: 600; }
       nav { display: flex; gap: 4px; }
-      nav a { padding: 14px 10px 12px; border-bottom: 2px solid transparent; color: #666; font-size: 14px; text-decoration: none; }
-      nav a:hover { color: #222; }
-      nav a[aria-current='page'] { border-bottom-color: #4c7cf0; color: #222; }
+      nav a { padding: 14px 10px 12px; border-bottom: 2px solid transparent; color: light-dark(#666, #9aa3ae); font-size: 14px; text-decoration: none; }
+      nav a:hover { color: light-dark(#222, #e6e9ee); }
+      nav a[aria-current='page'] { border-bottom-color: #4c7cf0; color: light-dark(#222, #e6e9ee); }
+      #theme { margin-left: auto; width: 32px; height: 32px; padding: 0; border: 1px solid light-dark(#d4d8de, #343a42); border-radius: 8px; background: transparent; color: inherit; font-size: 16px; cursor: pointer; }
+      #theme:hover { background: light-dark(#eef0f3, #2a2f36); }
       main { max-width: 1100px; padding: 28px 40px; }
       section { margin-bottom: 28px; }
       h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
       h2[slot] { margin: 0; }
-      .meta { margin: 6px 0 0; font-size: 12px; color: #777; }
-      .meta.error { color: #c92a2a; }
+      .meta { margin: 6px 0 0; font-size: 12px; color: light-dark(#777, #8b939d); }
+      .meta.error { color: light-dark(#c92a2a, #ff6b6b); }
     </style>
   </head>
   <body>
     <header>
       <h1>UI components</h1>
       <nav id="tabs" aria-label="Components"></nav>
+      <button id="theme" type="button"></button>
     </header>
     <main id="content"></main>
     <script type="module" src="./demo/main.ts"></script>

@@ -128,6 +128,9 @@ Invalid input throws, and the previous state is kept.
 
 ## Theming
 
+Colours use `light-dark()`; the host sets `color-scheme: light dark`, so it follows the OS. To follow a page
+theme switch instead, set `graph-view { color-scheme: inherit; }` and put `color-scheme` on the page root.
+
 Set these CSS variables on the host:
 - Frame: `--graph-bg`, `--graph-border`, `--graph-radius`, `--graph-height` (diagram area below the header; default: the diagram's natural height), `--graph-max-height`. Zoom never resizes the viewport
 - Nodes: `--graph-node-bg`, `--graph-node-fg`, `--graph-node-border`, `--graph-node-radius`, `--graph-font`,
