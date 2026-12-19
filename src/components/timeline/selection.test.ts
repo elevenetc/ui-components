@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoverSelection, NO_SELECTION, offsetAtPointer, pinSelection, releaseSelection } from './selection.ts';
+import { hoverSelection, isDrag, NO_SELECTION, offsetAtPointer, pinSelection, releaseSelection } from './selection.ts';
 
 describe('hoverSelection', () => {
   it('follows the pointer while free', () => {
@@ -53,5 +53,17 @@ describe('offsetAtPointer', () => {
 
   it('returns 0 before layout', () => {
     expect(offsetAtPointer(10, 0, 0, 40)).toBe(0);
+  });
+});
+
+describe('isDrag', () => {
+  it('treats jitter as a click', () => {
+    expect(isDrag(100, 102)).toBe(false);
+    expect(isDrag(100, 98)).toBe(false);
+  });
+
+  it('counts travel in either direction as a drag', () => {
+    expect(isDrag(100, 103)).toBe(true);
+    expect(isDrag(100, 97)).toBe(true);
   });
 });

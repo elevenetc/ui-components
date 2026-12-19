@@ -24,7 +24,7 @@ document.body.append(timeline);
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
 | `zoom`, `zoomIn()`, `zoomOut()` | Content width multiplier (×2 steps, capped at 8M px content)                          |
 | `selectedTime`               | Absolute pinned time or `null`. Setting a number pins the time cursor there             |
-| `timeselect` event           | `detail: { time: number \| null }`. Fired when a click pins, moves or releases the cursor |
+| `timeselect` event           | `detail: { time: number \| null }`. Fired when a press pins, a press or drag moves, or a click releases the cursor |
 | `selectedNode`               | `{ track, index }` (position in `tracks[track].nodes`) or `null`. Kept across data updates while the position exists |
 | `nodeselect` event           | `detail: { node: { track, index } \| null }`. Fired when a click selects or unselects a node, a summary item name selects one, or the details × button unselects it |
 | `details` (attribute/property) | Shows the details panel on the right (default off). See [Details panel](#details-panel) |
@@ -52,9 +52,10 @@ A vertical line across all bars and the ruler. Only the ruler reacts to the poin
 | State  | Behaviour                                                                 |
 |--------|---------------------------------------------------------------------------|
 | Free   | Follows the pointer over the ruler, hidden when the pointer leaves it     |
-| Pinned | A click on the ruler pins it. It stays put on hover, scroll and zoom       |
-| Move   | A click on another time on the ruler moves the pin there                    |
-| Release | A click on the pinned line itself (anywhere along it) releases it: it follows the pointer again |
+| Pinned | A press on the ruler pins it. It stays put on hover, scroll and zoom       |
+| Move   | A press on another time on the ruler moves the pin there                    |
+| Drag   | Holding the button down after pressing the ruler or the pinned line drags the pin; it follows the pointer even off the ruler |
+| Release | A click (no drag) on the pinned line itself (anywhere along it) releases it: it follows the pointer again |
 
 ### Node selection
 

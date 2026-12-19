@@ -13,6 +13,7 @@ import { matchNodes, normalizeQuery } from './search.ts';
 import { revealScroll, summarizeTimeline } from './summary.ts';
 import {
   hoverSelection,
+  isDrag,
   NO_SELECTION,
   offsetAtPointer,
   pinSelection,
@@ -101,6 +102,12 @@ export class TimelineElement extends HTMLElement {
   #tickWindow: TickWindow | null = null;
   /** Last pointer x over the ruler (viewport px), `null` while the pointer is outside it. */
   #pointerX: number | null = null;
+  /**
+   * Active press that moves the pinned cursor. `x` is the last pointer x, `moved` turns true once it passes the drag
+   * threshold (a press on the ruler pins at once, so it starts moved).
+   */
+  #drag: { pointerId: number; startX: number; x: number; moved: boolean } | null = null;
+  #suppressCursorClick = false;
   readonly #root: ShadowRoot;
   readonly #scroll: HTMLElement;
   /** One fixed rounded frame per track, each with an inset scroller whose rounded corners clip cut-off nodes. */
@@ -151,14 +158,19 @@ export class TimelineElement extends HTMLElement {
       passive: false,
     });
     // Only the ruler drives the cursor: the bars stay free for node interactions
-    this.#rulerContent.addEventListener('pointermove', (event) => this.#onPointerMove(event.clientX));
+    this.#rulerContent.addEventListener('pointermove', (event) => this.#onPointerMove(event));
     this.#rulerContent.addEventListener('pointerleave', () => this.#onPointerLeave());
-    this.#rulerContent.addEventListener('click', (event) => this.#onRulerClick(event.clientX));
-    // Only a pinned cursor takes pointer events (see style.css), and it sits above the ruler, so a click on it never
+    this.#rulerContent.addEventListener('pointerdown', (event) => this.#onRulerPointerDown(event));
+    // Only a pinned cursor takes pointer events (see style.css), and it sits above the ruler, so a press on it never
     // reaches the ruler
-    this.#root
-      .querySelector<HTMLElement>('[data-cursor]')!
-      .addEventListener('click', (event) => this.#onCursorClick(event.clientX, event.clientY));
+    const cursor = this.#root.querySelector<HTMLElement>('[data-cursor]')!;
+    cursor.addEventListener('pointerdown', (event) => this.#onCursorPointerDown(event));
+    cursor.addEventListener('pointermove', (event) => this.#onDragMove(event));
+    cursor.addEventListener('click', (event) => this.#onCursorClick(event.clientX, event.clientY));
+    for (const target of [this.#rulerContent, cursor]) {
+      target.addEventListener('pointerup', (event) => this.#endDrag(event));
+      target.addEventListener('pointercancel', (event) => this.#endDrag(event));
+    }
     this.#bars.addEventListener('click', (event) => this.#onBarsClick(event.target));
     // The ruler viewport always ends at the shared scroll position, whichever scroller started the scroll
     this.#rulerViewport.addEventListener('scroll', () => this.#onScroll(), { passive: true });
@@ -353,7 +365,12 @@ export class TimelineElement extends HTMLElement {
     return this.#origin + offsetAtPointer(clientX, rect.left, rect.width, this.#span);
   }
 
-  #onPointerMove(clientX: number): void {
+  #onPointerMove(event: PointerEvent): void {
+    if (this.#onDragMove(event)) return;
+    this.#hoverAt(event.clientX);
+  }
+
+  #hoverAt(clientX: number): void {
     this.#pointerX = clientX;
     this.#setSelection(hoverSelection(this.#selection, this.#timeAtPointer(clientX)));
   }
@@ -363,12 +380,57 @@ export class TimelineElement extends HTMLElement {
     this.#setSelection(hoverSelection(this.#selection, null));
   }
 
-  #onRulerClick(clientX: number): void {
-    this.#setSelection(pinSelection(this.#timeAtPointer(clientX)));
+  #onRulerPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    this.#startDrag(event, event.currentTarget as HTMLElement, true);
+    this.#pinAt(event.clientX);
+  }
+
+  #onCursorPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    // Not moved yet: without travel it stays a click, which releases the cursor
+    this.#suppressCursorClick = false;
+    this.#startDrag(event, event.currentTarget as HTMLElement, false);
+  }
+
+  #startDrag(event: PointerEvent, target: HTMLElement, moved: boolean): void {
+    // Captured, so the drag keeps going when the pointer leaves the ruler or the thin cursor line
+    target.setPointerCapture(event.pointerId);
+    // No text selection or native drag while scrubbing
+    event.preventDefault();
+    this.#drag = { pointerId: event.pointerId, startX: event.clientX, x: event.clientX, moved };
+  }
+
+  /** Moves the pin while a drag is active; returns whether the event belonged to one. */
+  #onDragMove(event: PointerEvent): boolean {
+    const drag = this.#drag;
+    if (drag === null || drag.pointerId !== event.pointerId) return false;
+    drag.x = event.clientX;
+    drag.moved ||= isDrag(drag.startX, event.clientX);
+    if (drag.moved) this.#pinAt(event.clientX);
+    return true;
+  }
+
+  #endDrag(event: PointerEvent): void {
+    if (this.#drag?.pointerId !== event.pointerId) return;
+    // Kept until the click that follows pointerup, so a drag of the pinned cursor doesn't release it. A ruler drag's
+    // click lands on the ruler (the capture target), not on the cursor.
+    this.#suppressCursorClick = this.#drag.moved && event.currentTarget !== this.#rulerContent;
+    this.#drag = null;
+  }
+
+  #pinAt(clientX: number): void {
+    const at = this.#timeAtPointer(clientX);
+    if (this.#selection.pinned && this.#selection.at === at) return;
+    this.#setSelection(pinSelection(at));
     this.#dispatchTimeSelect();
   }
 
   #onCursorClick(clientX: number, clientY: number): void {
+    if (this.#suppressCursorClick) {
+      this.#suppressCursorClick = false;
+      return;
+    }
     // The pinned line also crosses the bars: released there, it has no ruler pointer to follow, so it hides
     const ruler = this.#rulerContent.getBoundingClientRect();
     const overRuler = clientY >= ruler.top && clientY < ruler.bottom;
@@ -516,8 +578,9 @@ export class TimelineElement extends HTMLElement {
   #onScroll(): void {
     this.#cursorLayer.style.setProperty('--scroll-left', String(this.#rulerViewport.scrollLeft));
     this.#updateTicks();
-    // Wheel over the ruler moves the content under a still pointer: keep the free cursor under the pointer
-    if (this.#pointerX !== null) this.#onPointerMove(this.#pointerX);
+    // Wheel over the ruler moves the content under a still pointer: keep the cursor under the pointer
+    if (this.#drag?.moved) this.#pinAt(this.#drag.x);
+    else if (this.#pointerX !== null) this.#hoverAt(this.#pointerX);
   }
 
   #setSelection(selection: TimeSelection): void {

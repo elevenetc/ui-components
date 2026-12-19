@@ -1,6 +1,6 @@
 /**
- * The time cursor: follows the pointer over the ruler until a click pins it. Clicking another time moves the pin;
- * clicking the pinned cursor itself releases it.
+ * The time cursor: follows the pointer over the ruler until a press pins it. Pressing another time moves the pin and
+ * dragging keeps moving it; clicking the pinned cursor itself releases it, dragging it moves it.
  * `at` is an absolute time (input units); `null` means hidden (pointer outside the ruler and nothing pinned).
  */
 export type TimeSelection = { pinned: false; at: number | null } | { pinned: true; at: number };
@@ -12,7 +12,7 @@ export function hoverSelection(selection: TimeSelection, at: number | null): Tim
   return selection.pinned ? selection : { pinned: false, at };
 }
 
-/** Click on the ruler at `at`: pins a free cursor there, or moves a pinned one. */
+/** Press or drag on the ruler at `at`: pins a free cursor there, or moves a pinned one. */
 export function pinSelection(at: number): TimeSelection {
   return { pinned: true, at };
 }
@@ -30,4 +30,12 @@ export function releaseSelection(at: number | null): TimeSelection {
 export function offsetAtPointer(pointerX: number, contentLeft: number, contentWidth: number, span: number): number {
   if (contentWidth <= 0) return 0;
   return Math.min(Math.max((pointerX - contentLeft) / contentWidth, 0), 1) * span;
+}
+
+// Below this, a press on the pinned cursor is a click (release), not a drag; hands jitter a pixel or two
+const DRAG_THRESHOLD_PX = 3;
+
+/** Whether the pointer travelled far enough from the press to count as a drag. */
+export function isDrag(startX: number, pointerX: number): boolean {
+  return Math.abs(pointerX - startX) >= DRAG_THRESHOLD_PX;
 }
