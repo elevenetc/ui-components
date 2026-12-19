@@ -225,6 +225,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  [data-details-duration]::before {
+    content: '·';
+    margin: 0 6px;
+  }
+
   [data-details-none] {
     margin: 12px 0 0;
     color: var(--timeline-details-empty-fg);

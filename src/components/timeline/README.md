@@ -76,7 +76,7 @@ With the `details` attribute (or `timeline.details = true`), a panel sits to the
 | State           | Content                                                                         |
 |-----------------|---------------------------------------------------------------------------------|
 | Nothing selected | Summary of all tracks (see below), or the content of the `details-empty` slot  |
-| Node selected   | Name, start – end (via `formatTime`) and `metadata` (`Record<string, string>`) as key/value pairs in input order; "No metadata" when absent or empty. A × button in the top right corner unselects the node (firing `nodeselect`) |
+| Node selected   | Name, start – end (via `formatTime`) · duration and `metadata` (`Record<string, string>`) as key/value pairs in input order; "No metadata" when absent or empty. A × button in the top right corner unselects the node (firing `nodeselect`) |
 
 Long keys and values wrap; many entries scroll inside the panel. A non-object `metadata` or a non-string value throws.
 
@@ -89,7 +89,7 @@ The summary shows:
 | Longest    | Longest node (first on ties): duration, and its name as a button                         |
 | Shortest   | Shortest node (first on ties): duration, and its name as a button                        |
 
-Durations are formatted with the default `m:ss` formatter on `value × timeUnit` seconds, not with `formatTime`, which
+Durations (here and in the node details) are formatted with the default `m:ss` formatter on `value × timeUnit` seconds, not with `formatTime`, which
 may print clock times. Clicking a name selects the node (firing `nodeselect`) and scrolls it into view when it is outside the
 visible area; already visible nodes don't scroll.
 

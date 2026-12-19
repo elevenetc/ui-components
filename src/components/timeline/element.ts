@@ -398,6 +398,7 @@ export class TimelineElement extends HTMLElement {
       name: node.name,
       from: format(node.start),
       to: format(node.end),
+      duration: formatDuration((node.end - node.start) * this.#timeUnit),
       metadata: node.metadata,
     });
   }

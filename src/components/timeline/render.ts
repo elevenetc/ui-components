@@ -50,11 +50,13 @@ export interface NodeDetails {
   /** Formatted start and end times. */
   from: string;
   to: string;
+  /** Formatted duration. */
+  duration: string;
   metadata?: Readonly<Record<string, string>>;
 }
 
-/** Details panel content for the selected node: name, time range and metadata in input order. */
-export function renderDetailsHtml({ name, from, to, metadata }: NodeDetails): string {
+/** Details panel content for the selected node: name, time range, duration and metadata in input order. */
+export function renderDetailsHtml({ name, from, to, duration, metadata }: NodeDetails): string {
   const entries = Object.entries(metadata ?? {});
   const body =
     entries.length === 0
@@ -64,7 +66,8 @@ export function renderDetailsHtml({ name, from, to, metadata }: NodeDetails): st
         `</dl>`;
   return (
     `<h3 data-details-title>${escapeHtml(name)}</h3>` +
-    `<p data-details-times>${escapeHtml(from)} – ${escapeHtml(to)}</p>` +
+    `<p data-details-times>${escapeHtml(from)} – ${escapeHtml(to)}` +
+    `<span data-details-duration>${escapeHtml(duration)}</span></p>` +
     body
   );
 }
