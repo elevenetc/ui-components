@@ -7,8 +7,9 @@ import { HIDDEN, joinAttribute, resolveCollisions, timesFit } from './collisions
 import { formatDuration, type TimeFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
 import { assertValidNodeRef, nodeInTracks, toggleNode, type NodeRef } from './nodeSelection.ts';
-import { renderDetailsHtml, renderTicksHtml, renderTimelineHtml } from './render.ts';
+import { renderDetailsHtml, renderSummaryHtml, renderTicksHtml, renderTimelineHtml } from './render.ts';
 import { matchNodes, normalizeQuery } from './search.ts';
+import { revealScroll, summarizeTimeline } from './summary.ts';
 import {
   hoverSelection,
   NO_SELECTION,
@@ -63,9 +64,11 @@ const SHELL_HTML =
   // Hidden unless the host has the `details` attribute
   `<aside data-details aria-label="Node details">` +
   `<div data-details-scroll>` +
-  `<div data-details-empty><slot name="details-empty">Select a timeline item</slot></div>` +
+  `<div data-details-empty><slot name="details-empty"><div data-summary></div></slot></div>` +
   `<div data-details-content aria-live="polite"></div>` +
   `</div>` +
+  // Outside the scroller, so it stays in the corner while long metadata scrolls
+  `<button type="button" data-details-close aria-label="Close details" title="Close">\u00d7</button>` +
   `</aside>` +
   `</div>`;
 
@@ -101,6 +104,7 @@ export class TimelineElement extends HTMLElement {
   readonly #searchInput: HTMLInputElement;
   readonly #details: HTMLElement;
   readonly #detailsContent: HTMLElement;
+  readonly #summary: HTMLElement;
   // Collisions, ticks and the zoom limit depend on rendered pixel width, so all are refreshed whenever the size changes.
   // Observes the ruler viewport, not the host: toggling the details panel changes the track width at a fixed host size.
   readonly #resizeObserver = new ResizeObserver(() => {
@@ -124,6 +128,9 @@ export class TimelineElement extends HTMLElement {
     this.#searchInput.addEventListener('input', () => this.#onSearchInput());
     this.#details = this.#root.querySelector('[data-details]')!;
     this.#detailsContent = this.#root.querySelector('[data-details-content]')!;
+    this.#summary = this.#root.querySelector('[data-summary]')!;
+    this.#root.querySelector('[data-details-close]')!.addEventListener('click', () => this.#selectNode(null));
+    this.#summary.addEventListener('click', (event) => this.#onSummaryClick(event.target));
     // Not passive: horizontal gestures are taken over (preventDefault) so they scroll from anywhere in the component
     this.#root.querySelector('[data-root]')!.addEventListener('wheel', (event) => this.#onWheel(event as WheelEvent), {
       passive: false,
@@ -204,6 +211,7 @@ export class TimelineElement extends HTMLElement {
     this.#timeUnit = timeUnit;
     this.#tickWindow = null;
     this.#updateTicks();
+    this.#paintDetails();
   }
 
   /** Content width multiplier: 1 fits the whole timeline, each step doubles it. */
@@ -328,7 +336,21 @@ export class TimelineElement extends HTMLElement {
     const lane = node?.closest<HTMLElement>('[data-lane]');
     if (!node || !lane) return;
     const clicked = { track: Number(lane.dataset.track), index: Number(node.dataset.index) };
-    this.#selectedNode = toggleNode(this.#selectedNode, clicked);
+    this.#selectNode(toggleNode(this.#selectedNode, clicked));
+  }
+
+  #onSummaryClick(target: EventTarget | null): void {
+    const button = target instanceof Element ? target.closest<HTMLElement>('[data-show]') : null;
+    if (!button) return;
+    const { longest, shortest } = summarizeTimeline(this.#tracks);
+    const ref = button.dataset.show === 'longest' ? longest : shortest;
+    if (ref === null) return;
+    this.#selectNode(ref);
+    this.#revealNode(ref);
+  }
+
+  #selectNode(ref: NodeRef | null): void {
+    this.#selectedNode = ref;
     this.#paintSelectedNode();
     this.#paintDetails();
     this.dispatchEvent(
@@ -338,6 +360,17 @@ export class TimelineElement extends HTMLElement {
         composed: true,
       }),
     );
+  }
+
+  /** Scrolls the shared viewport so the node is visible; does nothing when it already is. */
+  #revealNode({ track, index }: NodeRef): void {
+    const node = this.#bars.querySelector<HTMLElement>(`[data-track="${track}"] > [data-index="${index}"]`);
+    const viewport = node?.closest<HTMLElement>('[data-bar-viewport]');
+    if (!node || !viewport) return;
+    const { left, right } = measureWithin(viewport)(node);
+    const { scrollLeft, clientWidth } = viewport;
+    const target = revealScroll(left + scrollLeft, right + scrollLeft, { scrollLeft, width: clientWidth });
+    if (target !== scrollLeft) this.#scrollSync.scrollTo(target);
   }
 
   // Targeted lookups instead of a pass over every node: large timelines hold thousands of nodes
@@ -357,6 +390,7 @@ export class TimelineElement extends HTMLElement {
     this.#details.toggleAttribute('data-has-node', node !== undefined);
     if (node === undefined) {
       this.#detailsContent.replaceChildren();
+      this.#paintSummary();
       return;
     }
     const format = (value: number): string => this.#formatTime(value - this.#origin, value);
@@ -365,6 +399,22 @@ export class TimelineElement extends HTMLElement {
       from: format(node.start),
       to: format(node.end),
       metadata: node.metadata,
+    });
+  }
+
+  // Durations, not points in time: a custom formatTime may print clock times, so the default formatter is used
+  #paintSummary(): void {
+    const { total, count, longest, shortest } = summarizeTimeline(this.#tracks);
+    const duration = (value: number): string => formatDuration(value * this.#timeUnit);
+    const summaryNode = (ref: NodeRef | null) => {
+      const node = ref === null ? undefined : this.#tracks[ref.track]?.nodes[ref.index];
+      return node === undefined ? null : { name: node.name, duration: duration(node.end - node.start) };
+    };
+    this.#summary.innerHTML = renderSummaryHtml({
+      total: duration(total),
+      count,
+      longest: summaryNode(longest),
+      shortest: summaryNode(shortest),
     });
   }
 

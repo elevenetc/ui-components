@@ -60,6 +60,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
     if (demoCase.timeUnit) timeline.timeUnit = demoCase.timeUnit;
     if (demoCase.tracks) timeline.tracks = demoCase.tracks;
     else timeline.nodes = demoCase.nodes ?? [];
+    if (demoCase.zoom) timeline.zoom = demoCase.zoom;
     if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;
     if (demoCase.selectedNode) timeline.selectedNode = demoCase.selectedNode;
     if (demoCase.searchQuery) timeline.searchQuery = demoCase.searchQuery;

@@ -6,7 +6,16 @@ export {
   type TimelineTrack,
   type TrackLayout,
 } from './model.ts';
-export { renderDetailsHtml, renderTicksHtml, renderTimelineHtml, type NodeDetails } from './render.ts';
+export {
+  renderDetailsHtml,
+  renderSummaryHtml,
+  renderTicksHtml,
+  renderTimelineHtml,
+  type NodeDetails,
+  type SummaryDetails,
+  type SummaryNode,
+} from './render.ts';
+export { revealScroll, summarizeTimeline, type RevealViewport, type TimelineSummary } from './summary.ts';
 export { formatDuration, type TimeFormatter } from './format.ts';
 export { niceStep, tickStep, ticksIn, type TickWindow } from './ticks.ts';
 export {

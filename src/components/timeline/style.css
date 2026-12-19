@@ -114,6 +114,104 @@
     display: none;
   }
 
+  /* Slot fallback; the slot is display: contents, so this is a grid item of the centring container */
+  [data-summary] {
+    place-self: start stretch;
+    text-align: start;
+    color: var(--timeline-details-value-fg);
+  }
+
+  /* Compact key/value rows, so the summary fits a one- or two-track timeline without scrolling */
+  [data-summary-list] {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 0;
+    line-height: 1.3;
+  }
+
+  [data-summary-row] {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+
+    & dt {
+      color: var(--timeline-details-key-fg);
+    }
+
+    & dd {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  [data-summary-row] [data-summary-name] {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  /* The node name itself selects the node: link-like, truncated to one line (full name in the tooltip) */
+  [data-show] {
+    all: unset;
+    box-sizing: border-box;
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 2px;
+    color: var(--timeline-node-bg);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--timeline-node-bg);
+      outline-offset: 1px;
+    }
+  }
+
+  [data-details-close] {
+    display: none;
+  }
+
+  [data-has-node] [data-details-close] {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    top: calc(var(--timeline-panel-padding) / 2);
+    right: calc(var(--timeline-panel-padding) / 2);
+    display: grid;
+    place-items: center;
+    width: var(--timeline-control-size);
+    height: var(--timeline-control-size);
+    border-radius: var(--timeline-node-radius);
+    color: var(--timeline-ruler-fg);
+    font: 18px/1 system-ui, sans-serif;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in lab, var(--timeline-node-bg) 18%, transparent);
+      color: var(--timeline-node-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--timeline-node-bg);
+      outline-offset: -2px;
+    }
+  }
+
+  /* Keeps a long node name clear of the close button */
+  [data-details-content] [data-details-title] {
+    padding-right: calc(var(--timeline-control-size) - var(--timeline-panel-padding) / 2);
+  }
+
   [data-details-title] {
     margin: 0;
     font: var(--timeline-details-title-font);

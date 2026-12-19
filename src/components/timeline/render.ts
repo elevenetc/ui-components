@@ -69,6 +69,43 @@ export function renderDetailsHtml({ name, from, to, metadata }: NodeDetails): st
   );
 }
 
+export interface SummaryNode {
+  name: string;
+  /** Formatted duration. */
+  duration: string;
+}
+
+export interface SummaryDetails {
+  /** Formatted total time. */
+  total: string;
+  count: number;
+  longest: SummaryNode | null;
+  shortest: SummaryNode | null;
+}
+
+/** Details panel content while nothing is selected: totals and the longest/shortest node, whose name selects it. */
+export function renderSummaryHtml({ total, count, longest, shortest }: SummaryDetails): string {
+  const row = (key: string, value: string): string =>
+    `<div data-summary-row><dt>${key}</dt><dd>${value}</dd></div>`;
+  const nodeRow = (key: string, show: 'longest' | 'shortest', node: SummaryNode | null): string => {
+    if (node === null) return '';
+    const name = escapeHtml(node.name);
+    return (
+      `<div data-summary-row><dt>${key}</dt><dd>${escapeHtml(node.duration)}</dd>` +
+      `<dd data-summary-name><button type="button" data-show="${show}" title="Show ${name}">${name}</button></dd></div>`
+    );
+  };
+  return (
+    `<h3 data-details-title>Timeline</h3>` +
+    `<dl data-summary-list>` +
+    row('Total time', escapeHtml(total)) +
+    row('Items', String(count)) +
+    nodeRow('Longest', 'longest', longest) +
+    nodeRow('Shortest', 'shortest', shortest) +
+    `</dl>`
+  );
+}
+
 /** Ruler marks at the given offsets, labelled to the right of the mark. */
 export function renderTicksHtml(
   ticks: readonly number[],

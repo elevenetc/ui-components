@@ -26,7 +26,7 @@ document.body.append(timeline);
 | `selectedTime`               | Absolute pinned time or `null`. Setting a number pins the time cursor there             |
 | `timeselect` event           | `detail: { time: number \| null }`. Fired when a click pins, moves or releases the cursor |
 | `selectedNode`               | `{ track, index }` (position in `tracks[track].nodes`) or `null`. Kept across data updates while the position exists |
-| `nodeselect` event           | `detail: { node: { track, index } \| null }`. Fired when a click selects or unselects a node |
+| `nodeselect` event           | `detail: { node: { track, index } \| null }`. Fired when a click selects or unselects a node, a summary item name selects one, or the details × button unselects it |
 | `details` (attribute/property) | Shows the details panel on the right (default off). See [Details panel](#details-panel) |
 | `searchQuery`                | Text of the search field (default `''`). Setting it updates the field and the matches   |
 | `searchMatches`              | `{ track, index }[]` of nodes matching `searchQuery`, in track then input order; `[]` when blank |
@@ -75,10 +75,23 @@ With the `details` attribute (or `timeline.details = true`), a panel sits to the
 
 | State           | Content                                                                         |
 |-----------------|---------------------------------------------------------------------------------|
-| Nothing selected | "Select a timeline item", or the content of the `details-empty` slot           |
-| Node selected   | Name, start – end (via `formatTime`) and `metadata` (`Record<string, string>`) as key/value pairs in input order; "No metadata" when absent or empty |
+| Nothing selected | Summary of all tracks (see below), or the content of the `details-empty` slot  |
+| Node selected   | Name, start – end (via `formatTime`) and `metadata` (`Record<string, string>`) as key/value pairs in input order; "No metadata" when absent or empty. A × button in the top right corner unselects the node (firing `nodeselect`) |
 
 Long keys and values wrap; many entries scroll inside the panel. A non-object `metadata` or a non-string value throws.
+
+The summary shows:
+
+| Row        | Content                                                                                  |
+|------------|------------------------------------------------------------------------------------------|
+| Total time | Earliest start to latest end across all tracks                                            |
+| Items      | Node count across all tracks                                                             |
+| Longest    | Longest node (first on ties): duration, and its name as a button                         |
+| Shortest   | Shortest node (first on ties): duration, and its name as a button                        |
+
+Durations are formatted with the default `m:ss` formatter on `value × timeUnit` seconds, not with `formatTime`, which
+may print clock times. Clicking a name selects the node (firing `nodeselect`) and scrolls it into view when it is outside the
+visible area; already visible nodes don't scroll.
 
 ```html
 <timeline-view details><span slot="details-empty">Pick a step</span></timeline-view>
@@ -119,11 +132,12 @@ Set these CSS variables on the host:
 |-----------------|-----------------------------------------------------------------------|
 | `model.ts`      | `composeTimeline`: shared origin and span, per-track items             |
 | `ticks.ts`      | Ruler tick step, visible tick window                                   |
-| `render.ts`     | Layout → `{ bars, ruler }` HTML strings; ticks and node details → HTML |
+| `render.ts`     | Layout → `{ bars, ruler }` HTML strings; ticks, node details and summary → HTML |
 | `collisions.ts` | Pure decisions over measured rects: hide, merge, node times fit       |
 | `zoom.ts`       | Zoom limits and scroll anchoring                                      |
 | `selection.ts`  | Time cursor state transitions, pointer x → time                       |
 | `nodeSelection.ts` | Node selection toggle and validation                               |
+| `summary.ts`    | Totals, longest/shortest node, scroll that reveals a node             |
 | `search.ts`     | Query normalization, node name matching                               |
 | `format.ts`     | Default time formatter                                                |
 | `element.ts`    | Custom element: shell, state, measuring, scroll sync, wheel           |

@@ -19,6 +19,8 @@ export interface DemoCase {
   searchQuery?: string;
   /** Shows the details panel. */
   details?: boolean;
+  /** Zoom on load. */
+  zoom?: number;
   /** Custom empty-state text for the details panel (`details-empty` slot). */
   detailsEmpty?: string;
 }
@@ -86,9 +88,34 @@ const deploymentTracks: TimelineTrack[] = [
 export const demoCases: DemoCase[] = [
   {
     title: 'Details panel: nothing selected',
-    note: 'details attribute set. Click a node to show its name, times and metadata on the right; click it again to clear.',
+    note: 'details attribute set. With nothing selected the panel shows total time, item count and the longest/shortest item; clicking its name selects it. Click a node to show its name, times and metadata; click it again to clear.',
     details: true,
     tracks: deploymentTracks,
+  },
+  {
+    title: 'Details panel: summary with zoom',
+    note: 'zoom = 16. Clicking the longest/shortest name scrolls that item into view when it is outside the visible area.',
+    details: true,
+    zoom: 16,
+    tracks: generateTracks(5, 100),
+  },
+  {
+    title: 'Details panel: summary for epoch milliseconds',
+    note: 'Durations use timeUnit (0.001), not the clock formatTime.',
+    details: true,
+    formatTime: formatUtcClock,
+    timeUnit: 0.001,
+    nodes: [
+      { name: 'build', start: epochBase, end: epochBase + 2 * HOUR },
+      { name: 'test', start: epochBase + 2.5 * HOUR, end: epochBase + 4 * HOUR },
+      { name: 'deploy', start: epochBase + 5 * HOUR, end: epochBase + 5.5 * HOUR },
+    ],
+  },
+  {
+    title: 'Details panel: empty timeline',
+    note: 'No items: only total time and count.',
+    details: true,
+    nodes: [],
   },
   {
     title: 'Details panel: selected on load',
