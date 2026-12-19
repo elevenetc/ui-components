@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composeTimeline, type TimelineNode } from './model.ts';
-import { renderTimelineHtml } from './render.ts';
+import { renderTicksHtml, renderTimelineHtml } from './render.ts';
 
 const single = (nodes: readonly TimelineNode[]) => composeTimeline([{ nodes }]);
 
@@ -46,40 +46,6 @@ describe('composeTimeline: single track', () => {
     expect(single([{ name: 'point', start: 5, end: 5 }]).span).toBe(1);
   });
 
-  it('builds one tick per unique boundary, labels pointing into their node', () => {
-    expect(single(example).ticks).toEqual([
-      { at: 0, kind: 'start' },
-      { at: 10, kind: 'end' },
-      { at: 12, kind: 'start' },
-      { at: 14, kind: 'end' },
-      { at: 16, kind: 'start' },
-      { at: 17, kind: 'end' },
-      { at: 18, kind: 'start' },
-      { at: 20, kind: 'end' },
-    ]);
-  });
-
-  it('merges a shared boundary into one start tick', () => {
-    const { ticks } = single([
-      { name: 'a', start: 0, end: 5 },
-      { name: 'b', start: 5, end: 9 },
-    ]);
-    expect(ticks).toEqual([
-      { at: 0, kind: 'start' },
-      { at: 5, kind: 'start' },
-      { at: 9, kind: 'end' },
-    ]);
-  });
-
-  it('keeps the first tick pointing right and the last pointing left', () => {
-    expect(single([{ name: 'point', start: 3, end: 3 }]).ticks).toEqual([{ at: 0, kind: 'start' }]);
-    const { ticks } = single([
-      { name: 'range', start: 0, end: 10 },
-      { name: 'end-point', start: 10, end: 10 },
-    ]);
-    expect(ticks.at(-1)).toEqual({ at: 10, kind: 'end' });
-  });
-
   it('rejects invalid nodes', () => {
     expect(() => single([{ name: 'x', start: 5, end: 1 }])).toThrow(RangeError);
     expect(() => single([{ name: 'x', start: Number.NaN, end: 1 }])).toThrow(RangeError);
@@ -101,15 +67,6 @@ describe('composeTimeline: multiple tracks', () => {
       { label: 'build', items: [{ name: 'compile', start: 0, end: 10 }] },
       { label: 'test', items: [{ name: 'unit', start: 5, end: 30 }] },
       { label: 'empty', items: [] },
-    ]);
-  });
-
-  it('builds one ruler from the boundaries of every track', () => {
-    expect(composeTimeline(tracks).ticks).toEqual([
-      { at: 0, kind: 'start' },
-      { at: 5, kind: 'start' },
-      { at: 10, kind: 'end' },
-      { at: 30, kind: 'end' },
     ]);
   });
 
@@ -138,16 +95,28 @@ describe('renderTimelineHtml', () => {
     expect(html.match(/data-timeline-node/g)).toHaveLength(4);
   });
 
-  it('renders formatted ticks with offset and absolute value', () => {
+  it('renders formatted node times with offset and absolute value', () => {
     const layout = single([{ name: 'a', start: 100, end: 160 }]);
-    const { ruler: html } = renderTimelineHtml(layout, (offset, value) => `${offset}@${value}`);
-    expect(html).toContain('<span data-tick="start" style="--at:0">0@100</span>');
-    expect(html).toContain('<span data-tick="end" style="--at:60">60@160</span>');
+    const { bars: html } = renderTimelineHtml(layout, (offset, value) => `${offset}@${value}`);
+    expect(html).toContain('<span data-times><span data-time="start">0@100</span><span data-time="end">60@160</span></span>');
+    expect(html).toContain('title="a (0@100 \u2013 60@160)"');
+  });
+
+  it('renders an empty ruler with the shared span', () => {
+    expect(renderTimelineHtml(single(example)).ruler).toBe('<div data-ruler style="--span:20" aria-hidden="true"></div>');
   });
 
   it('escapes names', () => {
     const { bars: html } = renderTimelineHtml(single([{ name: '<img onerror="x">', start: 0, end: 1 }]));
     expect(html).not.toContain('<img');
     expect(html).toContain('&lt;img onerror=&quot;x&quot;&gt;');
+  });
+});
+
+describe('renderTicksHtml', () => {
+  it('renders formatted ticks with offset and absolute value', () => {
+    expect(renderTicksHtml([0, 30], 100, (offset, value) => `${offset}@${value}`)).toBe(
+      '<span data-tick style="--at:0">0@100</span><span data-tick style="--at:30">30@130</span>'
+    );
   });
 });

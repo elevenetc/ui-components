@@ -20,10 +20,20 @@ document.body.append(timeline);
 |------------------------------|------------------------------------------------------------------------------------------|
 | `tracks`                     | `{ label?, nodes: { name, start, end }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll |
 | `nodes`                      | Shorthand for a single track                                                             |
-| `formatTick(offset, value)`  | Ruler label. The default treats values as seconds (`m:ss`)                               |
+| `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
+| `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
 | `zoom`, `zoomIn()`, `zoomOut()` | Content width multiplier (×2 steps, capped at 8M px content)                          |
 | `selectedTime`               | Absolute pinned time or `null`. Setting a number pins the time cursor there             |
 | `timeselect` event           | `detail: { time: number \| null }`. Fired when a click pins, moves or releases the cursor |
+
+### Times
+
+Each node shows its name with the start time under it on the left and the end time on the right. When the two
+times don't fit side by side, both are hidden; the tooltip always has name and times.
+
+The ruler shows regular ticks at a round step (1-2-5 below a second, 1/2/5/10/15/30 s, minutes and hours, then days),
+at least 80 px apart at the current width and zoom. Ticks count from the earliest start (`offset`). Only the visible
+range ± one viewport is rendered, so deep zoom stays cheap.
 
 ### Time cursor
 
@@ -50,7 +60,7 @@ Invalid input (end before start, non-finite values) throws, and the previous sta
 
 Set these CSS variables on the host:
 - `--timeline-height`, `--timeline-padding`, `--timeline-gap`, `--timeline-track-gap`
-- `--timeline-node-bg`, `--timeline-node-fg`, `--timeline-node-radius`
+- `--timeline-node-bg`, `--timeline-node-fg`, `--timeline-node-radius`, `--timeline-node-time-font`, `--timeline-node-time-fg`
 - `--timeline-track-bg`, `--timeline-track-border`
 - `--timeline-ruler-height`, `--timeline-ruler-fg`, `--timeline-ruler-line`, `--timeline-font`, `--timeline-ruler-font`
 - `--timeline-panel-bg`, `--timeline-panel-border`, `--timeline-panel-padding`, `--timeline-panel-radius`,
@@ -62,11 +72,12 @@ Set these CSS variables on the host:
 
 | File            | Role                                                                  |
 |-----------------|-----------------------------------------------------------------------|
-| `model.ts`      | `composeTimeline`: shared origin and span, per-track items, ruler ticks |
-| `render.ts`     | Layout → `{ bars, ruler }` HTML strings                               |
-| `collisions.ts` | Pure decisions over measured rects: hide, merge, tick label overlap    |
+| `model.ts`      | `composeTimeline`: shared origin and span, per-track items             |
+| `ticks.ts`      | Ruler tick step, visible tick window                                   |
+| `render.ts`     | Layout → `{ bars, ruler }` HTML strings; ticks → HTML                 |
+| `collisions.ts` | Pure decisions over measured rects: hide, merge, node times fit       |
 | `zoom.ts`       | Zoom limits and scroll anchoring                                      |
 | `selection.ts`  | Time cursor state transitions, pointer x → time                       |
-| `format.ts`     | Default tick formatter                                                |
+| `format.ts`     | Default time formatter                                                |
 | `element.ts`    | Custom element: shell, state, measuring, scroll sync, wheel           |
 | `style.css`     | All styling; geometry from CSS variables                              |

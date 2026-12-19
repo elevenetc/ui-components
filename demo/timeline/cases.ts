@@ -1,4 +1,4 @@
-import type { TickFormatter, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
+import type { TimeFormatter, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
 
 export interface DemoCase {
   title: string;
@@ -8,12 +8,14 @@ export interface DemoCase {
   tracks?: TimelineTrack[];
   /** Inline style applied to the host, e.g. theme variable overrides. */
   hostStyle?: string;
-  formatTick?: TickFormatter;
+  formatTime?: TimeFormatter;
+  /** Seconds per value unit, e.g. 0.001 for epoch milliseconds. */
+  timeUnit?: number;
   /** Pinned time cursor on load (absolute time). */
   selectedTime?: number;
 }
 
-const formatUtcClock: TickFormatter = (_offset, value) => new Date(value).toISOString().slice(11, 16);
+const formatUtcClock: TimeFormatter = (_offset, value) => new Date(value).toISOString().slice(11, 16);
 
 // Deterministic PRNG so the generated cases look the same on every reload
 function seededRandom(seed: number): () => number {
@@ -154,8 +156,9 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Epoch milliseconds',
-    note: 'Absolute values ~1.8e12 are normalized to offsets before reaching CSS; custom formatTick shows UTC clock time.',
-    formatTick: formatUtcClock,
+    note: 'Absolute values ~1.8e12 are normalized to offsets before reaching CSS; custom formatTime shows UTC clock time; timeUnit 0.001 keeps ruler steps on round minutes.',
+    formatTime: formatUtcClock,
+    timeUnit: 0.001,
     nodes: [
       { name: 'build', start: epochBase, end: epochBase + 2 * HOUR },
       { name: 'test', start: epochBase + 2.5 * HOUR, end: epochBase + 4 * HOUR },
@@ -204,7 +207,7 @@ export const demoCases: DemoCase[] = [
   {
     title: 'Custom theme via CSS variables',
     hostStyle:
-      '--timeline-height: 40px; --timeline-node-bg: #e8590c; --timeline-node-fg: #fff; ' +
+      '--timeline-height: 48px; --timeline-node-bg: #e8590c; --timeline-node-fg: #fff; ' +
       '--timeline-track-bg: #fff4e6; --timeline-track-border: #ffc078; --timeline-node-radius: 10px; ' +
       '--timeline-font: 14px/1 Georgia, serif;',
     nodes: [

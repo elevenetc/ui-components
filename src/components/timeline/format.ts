@@ -1,9 +1,9 @@
 /**
- * Formats a ruler tick.
+ * Formats a time: node start/end and ruler ticks.
  * @param offset time since the earliest start
  * @param value absolute time as passed in the nodes
  */
-export type TickFormatter = (offset: number, value: number) => string;
+export type TimeFormatter = (offset: number, value: number) => string;
 
 /** Default formatter: treats values as seconds -> `m:ss`, `h:mm:ss`, with up to 3 fractional digits. */
 export function formatDuration(offset: number): string {

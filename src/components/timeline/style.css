@@ -2,7 +2,7 @@
 
 @layer base {
   :host {
-    --timeline-height: 28px;
+    --timeline-height: 40px;
     --timeline-padding: 3px;
     /* Distance between touching nodes; defaults to the track padding so all spacing is uniform */
     --timeline-gap: var(--timeline-padding);
@@ -11,6 +11,8 @@
     --timeline-track-border: light-dark(#d4d8de, #343a42);
     --timeline-node-bg: light-dark(#4c7cf0, #3d6ad6);
     --timeline-node-fg: light-dark(#ffffff, #f5f7fa);
+    --timeline-node-time-font: 10px/1 system-ui, sans-serif;
+    --timeline-node-time-fg: color-mix(in srgb, var(--timeline-node-fg) 75%, transparent);
     --timeline-node-radius: 4px;
     /* Vertical distance between stacked tracks */
     --timeline-track-gap: 4px;
@@ -177,7 +179,9 @@
     );
     box-sizing: border-box;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
     /* clip, not hidden: hidden would make the node a scroll container and break the sticky label */
     overflow: clip;
     border-radius: var(--timeline-node-radius);
@@ -203,7 +207,7 @@
     border-bottom-right-radius: 0;
   }
 
-  /* Too narrow for a readable label: show the bar only (full name stays in the tooltip) */
+  /* Too narrow for a readable label: show the bar only (full name and times stay in the tooltip) */
   @container (max-width: 24px) {
     [data-label] {
       display: none;
@@ -211,13 +215,36 @@
   }
 
   [data-label] {
-    /* When zoomed in, the label follows the viewport's left edge while its node is on screen */
+    /* Content-wide (not stretched), so it can follow the viewport's left edge while its node is on screen */
+    align-self: flex-start;
+    max-width: 100%;
+    box-sizing: border-box;
     position: sticky;
     left: 0;
     padding-inline: 6px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Start time under the label's left edge, end time at the node's right edge */
+  [data-times] {
+    display: flex;
+    justify-content: space-between;
+    font: var(--timeline-node-time-font);
+    font-variant-numeric: tabular-nums;
+    color: var(--timeline-node-time-fg);
+    white-space: nowrap;
+  }
+
+  [data-time] {
+    flex: none;
+    padding-inline: 6px;
+  }
+
+  /* Set by the element when start and end don't fit side by side; keeps its space, so labels stay aligned */
+  [data-times-hidden] [data-times] {
+    visibility: hidden;
   }
 
   /* Same inset as the viewports, so the cursor content lines up with the bar and ruler content */
@@ -283,27 +310,17 @@
     color: var(--timeline-ruler-fg);
   }
 
+  /* |0:30 - mark at the time, label to the right. Same formula as a node's left edge, so marks line up with nodes. */
   [data-tick] {
     position: absolute;
     inset-block: 0;
+    left: calc(var(--at) / var(--span) * 100% + var(--timeline-gap) / 2);
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* |0:00 - mark at the node's left edge, label pointing right */
-  [data-tick='start'] {
-    left: calc(var(--at) / var(--span) * 100% + var(--timeline-gap) / 2);
     padding-left: 3px;
     border-left: 1px solid var(--timeline-ruler-line);
-  }
-
-  /* 1:22| - mark at the node's right edge, label pointing left */
-  [data-tick='end'] {
-    right: calc(100% - var(--at) / var(--span) * 100% + var(--timeline-gap) / 2);
-    padding-right: 3px;
-    border-right: 1px solid var(--timeline-ruler-line);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 }

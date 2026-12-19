@@ -1,10 +1,11 @@
 import { escapeHtml } from '../../shared/html.ts';
-import { formatDuration, type TickFormatter } from './format.ts';
-import type { TimelineItem, TimelineLayout, TimelineTick, TrackLayout } from './model.ts';
+import { formatDuration, type TimeFormatter } from './format.ts';
+import type { TimelineItem, TimelineLayout, TrackLayout } from './model.ts';
 
 export interface TimelineHtml {
   /** One fixed frame + scroller per track, stacked. */
   bars: string;
+  /** Empty ruler; its ticks depend on the rendered width (see `renderTicksHtml`). */
   ruler: string;
 }
 
@@ -12,10 +13,19 @@ export interface TimelineHtml {
  * Pure layout -> HTML strings. Shared by client rendering and (later) SSR.
  * Bars and ruler are separate because each lives in its own scroll-synced viewport.
  */
-export function renderTimelineHtml(layout: TimelineLayout, formatTick: TickFormatter = formatDuration): TimelineHtml {
-  const { origin, span, tracks, ticks } = layout;
-  const renderTick = ({ at, kind }: TimelineTick): string =>
-    `<span data-tick="${kind}" style="--at:${at}">${escapeHtml(formatTick(at, origin + at))}</span>`;
+export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeFormatter = formatDuration): TimelineHtml {
+  const { origin, span, tracks } = layout;
+  const format = (offset: number): string => escapeHtml(formatTime(offset, origin + offset));
+  const renderItem = ({ name, start, end }: TimelineItem): string => {
+    const label = escapeHtml(name);
+    const [from, to] = [format(start), format(end)];
+    return (
+      `<li data-timeline-node title="${label} (${from} – ${to})" style="--start:${start};--end:${end}">` +
+      `<span data-label>${label}</span>` +
+      `<span data-times><span data-time="start">${from}</span><span data-time="end">${to}</span></span>` +
+      `</li>`
+    );
+  };
   const renderBar = ({ label, items }: TrackLayout): string =>
     `<div data-bar-frame><div data-bar-viewport><div data-bar-content>` +
     `<ol data-lane style="--span:${span}"${label === undefined ? '' : ` aria-label="${escapeHtml(label)}"`}>` +
@@ -24,15 +34,15 @@ export function renderTimelineHtml(layout: TimelineLayout, formatTick: TickForma
 
   return {
     bars: tracks.map(renderBar).join(''),
-    ruler: `<div data-ruler style="--span:${span}" aria-hidden="true">${ticks.map(renderTick).join('')}</div>`,
+    ruler: `<div data-ruler style="--span:${span}" aria-hidden="true"></div>`,
   };
 }
 
-function renderItem({ name, start, end }: TimelineItem): string {
-  const label = escapeHtml(name);
-  return (
-    `<li data-timeline-node title="${label}" style="--start:${start};--end:${end}">` +
-    `<span data-label>${label}</span>` +
-    `</li>`
-  );
+/** Ruler marks at the given offsets, labelled to the right of the mark. */
+export function renderTicksHtml(
+  ticks: readonly number[],
+  origin: number,
+  formatTime: TimeFormatter = formatDuration,
+): string {
+  return ticks.map((at) => `<span data-tick style="--at:${at}">${escapeHtml(formatTime(at, origin + at))}</span>`).join('');
 }

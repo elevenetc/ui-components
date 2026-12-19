@@ -3,12 +3,12 @@ export {
   type TimelineItem,
   type TimelineLayout,
   type TimelineNode,
-  type TimelineTick,
   type TimelineTrack,
   type TrackLayout,
 } from './model.ts';
-export { renderTimelineHtml } from './render.ts';
-export { formatDuration, type TickFormatter } from './format.ts';
+export { renderTicksHtml, renderTimelineHtml } from './render.ts';
+export { formatDuration, type TimeFormatter } from './format.ts';
+export { niceStep, tickStep, ticksIn, type TickWindow } from './ticks.ts';
 export {
   TIMELINE_TAG_NAME,
   TimelineElement,

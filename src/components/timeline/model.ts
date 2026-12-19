@@ -23,23 +23,12 @@ export interface TrackLayout {
   items: readonly TimelineItem[];
 }
 
-/**
- * A ruler mark at a node boundary. `start` ticks put the label to the right of the mark,
- * `end` ticks to the left, so labels point into their node and never leave the timeline.
- */
-export interface TimelineTick {
-  at: number;
-  kind: 'start' | 'end';
-}
-
 export interface TimelineLayout {
   /** Earliest start across all tracks, in the input's units; `origin + offset` is the absolute time. */
   origin: number;
   /** Shared by all tracks, so they line up on one time axis. */
   span: number;
   tracks: readonly TrackLayout[];
-  /** One ruler for all tracks: every unique boundary of every track. */
-  ticks: readonly TimelineTick[];
 }
 
 /** Arranges tracks on a shared time axis. A single timeline is a composite with one track. */
@@ -48,7 +37,7 @@ export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayou
 
   const all = tracks.flatMap((track) => track.nodes);
   if (all.length === 0) {
-    return { origin: 0, span: 1, tracks: tracks.map(({ label }) => ({ label, items: [] })), ticks: [] };
+    return { origin: 0, span: 1, tracks: tracks.map(({ label }) => ({ label, items: [] })) };
   }
 
   const origin = all.reduce((acc, node) => Math.min(acc, node.start), Number.POSITIVE_INFINITY);
@@ -65,20 +54,7 @@ export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayou
     // A zero span would divide by zero in CSS calc()
     span: max - origin || 1,
     tracks: trackLayouts,
-    ticks: buildTicks(trackLayouts.flatMap((track) => track.items)),
   };
-}
-
-function buildTicks(items: readonly TimelineItem[]): TimelineTick[] {
-  const starts = new Set(items.map((item) => item.start));
-  const boundaries = [...new Set(items.flatMap((item) => [item.start, item.end]))].sort((a, b) => a - b);
-  const last = boundaries.at(-1);
-
-  return boundaries.map((at) => ({
-    at,
-    // The first tick always points right and the last always left, keeping both labels inside the ruler
-    kind: at === 0 ? 'start' : at === last ? 'end' : starts.has(at) ? 'start' : 'end',
-  }));
 }
 
 function assertValidNode(node: TimelineNode, trackIndex: number, index: number): void {

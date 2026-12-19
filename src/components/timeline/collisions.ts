@@ -55,31 +55,9 @@ export function resolveCollisions(rects: readonly HorizontalRect[], gapPx: numbe
   return { flags, extend };
 }
 
-/**
- * Hides ruler ticks whose labels would collide. Greedy left to right, except the last tick
- * (end of the timeline) wins over earlier ones, so both ends of the range stay labelled.
- * Returns 1 for hidden ticks. Rects must be in time order.
- */
-export function resolveTickCollisions(rects: readonly HorizontalRect[], spacingPx: number): Uint8Array {
-  const hidden = new Uint8Array(rects.length);
-  const kept: number[] = [];
-  const lastIndex = rects.length - 1;
-
-  rects.forEach((rect, index) => {
-    while (kept.length > 0) {
-      const top = rects[kept.at(-1)!]!;
-      if (rect.left >= top.right + spacingPx) break;
-      // The first tick is never given up, so the last one yields to it on a tiny timeline
-      if (index === lastIndex && kept.length > 1) {
-        hidden[kept.pop()!] = 1;
-      } else {
-        hidden[index] = 1;
-        return;
-      }
-    }
-    kept.push(index);
-  });
-  return hidden;
+/** Whether a node's start and end times fit side by side; otherwise both are hidden, the tooltip keeps them. */
+export function timesFit(availablePx: number, startPx: number, endPx: number): boolean {
+  return startPx + endPx <= availablePx + TOLERANCE_PX;
 }
 
 function width(rect: HorizontalRect): number {

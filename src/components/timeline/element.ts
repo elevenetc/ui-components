@@ -3,10 +3,10 @@ import { createShadowRoot, defineElement, upgradeProperties } from '../../shared
 import { measureWithin } from '../../shared/measure.ts';
 import { createScrollSync } from '../../shared/scrollSync.ts';
 import { horizontalWheelDelta } from '../../shared/wheel.ts';
-import { HIDDEN, joinAttribute, resolveCollisions, resolveTickCollisions } from './collisions.ts';
-import { formatDuration, type TickFormatter } from './format.ts';
+import { HIDDEN, joinAttribute, resolveCollisions, timesFit } from './collisions.ts';
+import { formatDuration, type TimeFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
-import { renderTimelineHtml } from './render.ts';
+import { renderTicksHtml, renderTimelineHtml } from './render.ts';
 import {
   hoverSelection,
   NO_SELECTION,
@@ -16,6 +16,7 @@ import {
   type TimeSelection,
 } from './selection.ts';
 import { anchoredScroll, clampZoom } from '../../shared/zoom.ts';
+import { coversVisible, overflowingTicks, ticksIn, tickStep, type TickWindow } from './ticks.ts';
 import { maxZoomFor, ZOOM_STEP } from './zoom.ts';
 
 export const TIMELINE_TAG_NAME = 'timeline-view';
@@ -25,7 +26,8 @@ export interface TimeSelectEventDetail {
   time: number | null;
 }
 
-const TICK_SPACING_PX = 8;
+// Distance between ruler marks; room for a label such as 12:34:56 plus breathing space
+const MIN_TICK_SPACING_PX = 80;
 
 // Static shell: rendered once, so controls keep focus and scroll position survives data updates
 const SHELL_HTML =
@@ -46,11 +48,16 @@ const SHELL_HTML =
 
 export class TimelineElement extends HTMLElement {
   #tracks: readonly TimelineTrack[] = [{ nodes: [] }];
-  #formatTick: TickFormatter = formatDuration;
+  #formatTime: TimeFormatter = formatDuration;
+  #timeUnit = 1;
   #zoom = 1;
   #origin = 0;
   #span = 1;
+  /** No nodes at all: the ruler stays blank instead of showing the fallback span. */
+  #empty = true;
   #selection: TimeSelection = NO_SELECTION;
+  /** Offsets covered by the rendered ticks; `null` forces a re-render. */
+  #tickWindow: TickWindow | null = null;
   /** Last pointer x over the ruler (viewport px), `null` while the pointer is outside it. */
   #pointerX: number | null = null;
   readonly #root: ShadowRoot;
@@ -65,7 +72,7 @@ export class TimelineElement extends HTMLElement {
   readonly #scrollSync = createScrollSync();
   readonly #zoomOutButton: HTMLButtonElement;
   readonly #zoomInButton: HTMLButtonElement;
-  // Collisions and the zoom limit depend on rendered pixel width, so both are refreshed whenever the size changes
+  // Collisions, ticks and the zoom limit depend on rendered pixel width, so all are refreshed whenever the size changes
   readonly #resizeObserver = new ResizeObserver(() => {
     this.#applyZoom(this.#zoom);
   });
@@ -98,12 +105,12 @@ export class TimelineElement extends HTMLElement {
       .addEventListener('click', (event) => this.#onCursorClick(event.clientX, event.clientY));
     // The ruler viewport always ends at the shared scroll position, whichever scroller started the scroll
     this.#rulerViewport.addEventListener('scroll', () => this.#onScroll(), { passive: true });
-    this.#render(this.#tracks, this.#formatTick);
+    this.#render(this.#tracks, this.#formatTime);
     this.#updateZoomButtons();
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTick', 'zoom', 'selectedTime']);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime']);
     this.#resizeObserver.observe(this);
   }
 
@@ -120,7 +127,7 @@ export class TimelineElement extends HTMLElement {
 
   set tracks(tracks: readonly TimelineTrack[]) {
     // Render first: invalid input throws and leaves the previous state intact
-    this.#render(tracks, this.#formatTick);
+    this.#render(tracks, this.#formatTime);
     this.#tracks = tracks;
   }
 
@@ -133,13 +140,28 @@ export class TimelineElement extends HTMLElement {
     this.tracks = [{ nodes }];
   }
 
-  get formatTick(): TickFormatter {
-    return this.#formatTick;
+  /** Formats node start/end times and ruler ticks. */
+  get formatTime(): TimeFormatter {
+    return this.#formatTime;
   }
 
-  set formatTick(formatTick: TickFormatter) {
-    this.#render(this.#tracks, formatTick);
-    this.#formatTick = formatTick;
+  set formatTime(formatTime: TimeFormatter) {
+    this.#render(this.#tracks, formatTime);
+    this.#formatTime = formatTime;
+  }
+
+  /** Seconds per value unit (1 for seconds, 0.001 for milliseconds), so ruler steps land on round durations. */
+  get timeUnit(): number {
+    return this.#timeUnit;
+  }
+
+  set timeUnit(timeUnit: number) {
+    if (!Number.isFinite(timeUnit) || timeUnit <= 0) {
+      throw new RangeError(`timeUnit must be a positive finite number, got ${timeUnit}`);
+    }
+    this.#timeUnit = timeUnit;
+    this.#tickWindow = null;
+    this.#updateTicks();
   }
 
   /** Content width multiplier: 1 fits the whole timeline, each step doubles it. */
@@ -171,9 +193,9 @@ export class TimelineElement extends HTMLElement {
     this.#applyZoom(this.#zoom / ZOOM_STEP);
   }
 
-  #render(tracks: readonly TimelineTrack[], formatTick: TickFormatter): void {
+  #render(tracks: readonly TimelineTrack[], formatTime: TimeFormatter): void {
     const layout = composeTimeline(tracks);
-    const { bars, ruler } = renderTimelineHtml(layout, formatTick);
+    const { bars, ruler } = renderTimelineHtml(layout, formatTime);
     // The ruler viewport survives re-renders, so it carries the scroll position over to the new bars
     const scrollLeft = this.#rulerViewport.scrollLeft;
     this.#bars.innerHTML = bars;
@@ -185,6 +207,8 @@ export class TimelineElement extends HTMLElement {
     if (scrollLeft > 0) this.#scrollSync.scrollTo(scrollLeft);
     this.#origin = layout.origin;
     this.#span = layout.span;
+    this.#empty = layout.tracks.every((track) => track.items.length === 0);
+    this.#tickWindow = null;
     this.#cursorLayer.style.setProperty('--span', String(layout.span));
     this.#paintSelection();
     this.#scheduleCollisions();
@@ -230,6 +254,7 @@ export class TimelineElement extends HTMLElement {
 
   #onScroll(): void {
     this.#cursorLayer.style.setProperty('--scroll-left', String(this.#rulerViewport.scrollLeft));
+    this.#updateTicks();
     // Wheel over the ruler moves the content under a still pointer: keep the free cursor under the pointer
     if (this.#pointerX !== null) this.#onPointerMove(this.#pointerX);
   }
@@ -306,20 +331,23 @@ export class TimelineElement extends HTMLElement {
 
     const lanes = [...this.#bars.querySelectorAll<HTMLElement>('[data-lane]')];
     const laneNodes = lanes.map((lane) => [...lane.querySelectorAll<HTMLElement>('[data-timeline-node]')]);
-    const ticks = [...ruler.querySelectorAll<HTMLElement>('[data-tick]')];
     // Measure the natural geometry: extensions from the previous pass would read as already-flush neighbours
     laneNodes.flat().forEach((node) => node.style.removeProperty('--join-extend'));
 
     // The ruler's negative inline margin is half the gap (same as the lanes), already resolved to px
     const gapPx = -2 * parseFloat(getComputedStyle(ruler).marginLeft);
 
-    // Each track resolves its own collisions; the ruler resolves its labels once for all tracks
-    lanes.forEach((lane, laneIndex) => {
-      const nodes = laneNodes[laneIndex]!;
-      const { flags, extend } = resolveCollisions(nodes.map(measureWithin(lane)), gapPx);
+    // All reads before any write, so the pass costs a single layout
+    const collisions = lanes.map((lane, laneIndex) => resolveCollisions(laneNodes[laneIndex]!.map(measureWithin(lane)), gapPx));
+    const timesShown = laneNodes.map((nodes) => nodes.map(nodeTimesFit));
+
+    // Each track resolves its own collisions
+    laneNodes.forEach((nodes, laneIndex) => {
+      const { flags, extend } = collisions[laneIndex]!;
       nodes.forEach((node, index) => {
         const nodeFlags = flags[index]!;
         node.toggleAttribute('data-hidden', (nodeFlags & HIDDEN) !== 0);
+        node.toggleAttribute('data-times-hidden', !timesShown[laneIndex]![index]);
         const join = joinAttribute(nodeFlags);
         if (join === null) node.removeAttribute('data-join');
         else node.setAttribute('data-join', join);
@@ -327,10 +355,42 @@ export class TimelineElement extends HTMLElement {
       });
     });
 
-    // Hidden nodes and ticks use visibility (not display), so they keep their geometry for the next measurement
-    const hiddenTicks = resolveTickCollisions(ticks.map(measureWithin(ruler)), TICK_SPACING_PX);
-    ticks.forEach((tick, index) => tick.toggleAttribute('data-hidden', hiddenTicks[index] === 1));
+    this.#tickWindow = null;
+    this.#updateTicks();
   }
+
+  /**
+   * The ruler shows regular ticks at a round step chosen for the current pixel width. Only the visible range plus one
+   * viewport on each side is rendered: at max zoom the whole ruler would hold ~100k ticks.
+   */
+  #updateTicks(): void {
+    const ruler = this.#rulerContent.querySelector<HTMLElement>('[data-ruler]');
+    const contentPx = this.#rulerContent.clientWidth;
+    if (ruler === null || contentPx === 0 || this.#empty) return;
+
+    const step = tickStep(this.#span, contentPx, MIN_TICK_SPACING_PX, this.#timeUnit);
+    const toOffset = (px: number): number => (px / contentPx) * this.#span;
+    const { scrollLeft, clientWidth } = this.#rulerViewport;
+    if (coversVisible(this.#tickWindow, step, toOffset(scrollLeft), toOffset(scrollLeft + clientWidth))) return;
+
+    const window = { step, from: toOffset(scrollLeft - clientWidth), to: toOffset(scrollLeft + 2 * clientWidth) };
+    this.#tickWindow = window;
+    ruler.innerHTML = renderTicksHtml(ticksIn(this.#span, window), this.#origin, this.#formatTime);
+
+    // Hidden with visibility: the label near the end that would be cut off by the ruler edge
+    const ticks = [...ruler.querySelectorAll<HTMLElement>('[data-tick]')];
+    const measure = measureWithin(this.#rulerContent);
+    const hidden = overflowingTicks(ticks.map((tick) => measure(tick).right), contentPx);
+    ticks.forEach((tick, index) => tick.toggleAttribute('data-hidden', hidden[index] === 1));
+  }
+}
+
+function nodeTimesFit(node: HTMLElement): boolean {
+  const times = node.querySelector<HTMLElement>('[data-times]');
+  const start = times?.firstElementChild as HTMLElement | null | undefined;
+  const end = times?.lastElementChild as HTMLElement | null | undefined;
+  if (!times || !start || !end) return false;
+  return timesFit(times.clientWidth, start.offsetWidth, end.offsetWidth);
 }
 
 export function defineTimelineElement(tagName: string = TIMELINE_TAG_NAME): void {

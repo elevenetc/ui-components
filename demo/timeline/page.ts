@@ -23,13 +23,14 @@ function renderCase(demoCase: DemoCase): HTMLElement {
     selection.textContent =
       time === null
         ? 'Time cursor: hover the ruler, click to pin'
-        : `Pinned: ${timeline.formatTick(time - composeTimeline(timeline.tracks).origin, time)}`;
+        : `Pinned: ${timeline.formatTime(time - composeTimeline(timeline.tracks).origin, time)}`;
   };
   timeline.addEventListener('timeselect', showSelection);
 
   const startedAt = performance.now();
   try {
-    if (demoCase.formatTick) timeline.formatTick = demoCase.formatTick;
+    if (demoCase.formatTime) timeline.formatTime = demoCase.formatTime;
+    if (demoCase.timeUnit) timeline.timeUnit = demoCase.timeUnit;
     if (demoCase.tracks) timeline.tracks = demoCase.tracks;
     else timeline.nodes = demoCase.nodes ?? [];
     if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;

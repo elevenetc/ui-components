@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HIDDEN, JOIN_END, JOIN_START, joinAttribute, resolveCollisions, resolveTickCollisions } from './collisions.ts';
+import { HIDDEN, JOIN_END, JOIN_START, joinAttribute, resolveCollisions, timesFit } from './collisions.ts';
 
 const GAP = 3;
 
@@ -103,53 +103,13 @@ describe('joinAttribute', () => {
   });
 });
 
-describe('resolveTickCollisions', () => {
-  const SPACING = 8;
-
-  it('keeps ticks that have room', () => {
-    const hidden = resolveTickCollisions(
-      [
-        { left: 0, right: 30 },
-        { left: 40, right: 70 },
-        { left: 100, right: 130 },
-      ],
-      SPACING
-    );
-    expect([...hidden]).toEqual([0, 0, 0]);
+describe('timesFit', () => {
+  it('fits when both labels fit side by side', () => {
+    expect(timesFit(100, 40, 40)).toBe(true);
+    expect(timesFit(80, 40, 40)).toBe(true);
   });
 
-  it('hides ticks that collide with the previous kept one', () => {
-    const hidden = resolveTickCollisions(
-      [
-        { left: 0, right: 30 },
-        { left: 20, right: 50 }, // overlaps the first
-        { left: 35, right: 65 }, // too close to the first (needs 38)
-        { left: 40, right: 70 },
-        { left: 200, right: 230 },
-      ],
-      SPACING
-    );
-    expect([...hidden]).toEqual([0, 1, 1, 0, 0]);
-  });
-
-  it('prefers the last tick over earlier ones, but never over the first', () => {
-    const lastWins = resolveTickCollisions(
-      [
-        { left: 0, right: 30 },
-        { left: 100, right: 130 },
-        { left: 110, right: 140 }, // last: collides with the middle one -> the middle one yields
-      ],
-      SPACING
-    );
-    expect([...lastWins]).toEqual([0, 1, 0]);
-
-    const firstWins = resolveTickCollisions(
-      [
-        { left: 0, right: 30 },
-        { left: 10, right: 40 },
-      ],
-      SPACING
-    );
-    expect([...firstWins]).toEqual([0, 1]);
+  it('does not fit when labels would overlap', () => {
+    expect(timesFit(79, 40, 40)).toBe(false);
   });
 });
