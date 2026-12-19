@@ -1,4 +1,4 @@
-import type { TimelineNode } from '../src/index.ts';
+import type { TickFormatter, TimelineNode } from '../src/index.ts';
 
 export interface DemoCase {
   title: string;
@@ -6,7 +6,10 @@ export interface DemoCase {
   nodes: TimelineNode[];
   /** Inline style applied to the host, e.g. theme variable overrides. */
   hostStyle?: string;
+  formatTick?: TickFormatter;
 }
+
+const formatUtcClock: TickFormatter = (_offset, value) => new Date(value).toISOString().slice(11, 16);
 
 // Deterministic PRNG so the generated cases look the same on every reload
 function seededRandom(seed: number): () => number {
@@ -89,7 +92,8 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Epoch milliseconds',
-    note: 'Absolute values ~1.8e12 are normalized to offsets before reaching CSS.',
+    note: 'Absolute values ~1.8e12 are normalized to offsets before reaching CSS; custom formatTick shows UTC clock time.',
+    formatTick: formatUtcClock,
     nodes: [
       { name: 'build', start: epochBase, end: epochBase + 2 * HOUR },
       { name: 'test', start: epochBase + 2.5 * HOUR, end: epochBase + 4 * HOUR },

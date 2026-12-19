@@ -12,6 +12,10 @@
     --timeline-node-bg: light-dark(#4c7cf0, #3d6ad6);
     --timeline-node-fg: light-dark(#ffffff, #f5f7fa);
     --timeline-node-radius: 4px;
+    --timeline-ruler-height: 16px;
+    --timeline-ruler-font: 11px/1 system-ui, sans-serif;
+    --timeline-ruler-fg: light-dark(#6b7280, #9aa3ae);
+    --timeline-ruler-line: light-dark(#b8bec7, #4a525c);
 
     display: block;
     color-scheme: light dark;
@@ -90,5 +94,40 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  [data-ruler] {
+    position: relative;
+    height: var(--timeline-ruler-height);
+    margin-top: 2px;
+    /* Same coordinate box as the lane (track border + padding, minus the lane's half-gap overhang),
+       so tick positions reuse the node formulas and line up with node edges */
+    margin-inline: calc(1px + var(--timeline-padding) - var(--timeline-gap) / 2);
+    font: var(--timeline-ruler-font);
+    color: var(--timeline-ruler-fg);
+  }
+
+  [data-tick] {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* |0:00 - mark at the node's left edge, label pointing right */
+  [data-tick='start'] {
+    left: calc(var(--at) / var(--span) * 100% + var(--timeline-gap) / 2);
+    padding-left: 3px;
+    border-left: 1px solid var(--timeline-ruler-line);
+  }
+
+  /* 1:22| - mark at the node's right edge, label pointing left */
+  [data-tick='end'] {
+    right: calc(100% - var(--at) / var(--span) * 100% + var(--timeline-gap) / 2);
+    padding-right: 3px;
+    border-right: 1px solid var(--timeline-ruler-line);
   }
 }

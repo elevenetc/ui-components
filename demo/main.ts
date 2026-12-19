@@ -16,6 +16,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
 
   const startedAt = performance.now();
   try {
+    if (demoCase.formatTick) timeline.formatTick = demoCase.formatTick;
     timeline.nodes = demoCase.nodes;
     const elapsed = (performance.now() - startedAt).toFixed(1);
     meta.textContent = [demoCase.note, `${demoCase.nodes.length} node${demoCase.nodes.length === 1 ? '' : 's'}, rendered in ${elapsed} ms`]
