@@ -1,4 +1,4 @@
-import type { TickFormatter, TimelineNode, TimelineTrack } from '../src/index.ts';
+import type { TickFormatter, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
 
 export interface DemoCase {
   title: string;

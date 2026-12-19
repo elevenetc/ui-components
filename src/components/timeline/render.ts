@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../shared/html.ts';
 import { formatDuration, type TickFormatter } from './format.ts';
 import type { TimelineItem, TimelineLayout, TimelineTick, TrackLayout } from './model.ts';
 
@@ -34,16 +35,4 @@ function renderItem({ name, start, end }: TimelineItem): string {
     `<span data-label>${label}</span>` +
     `</li>`
   );
-}
-
-const HTML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!);
 }

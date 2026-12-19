@@ -3,9 +3,12 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   build: {
     lib: {
-      entry: 'src/index.ts',
+      // One entry per component, so consumers import only what they use
+      entry: {
+        index: 'src/index.ts',
+        timeline: 'src/components/timeline/index.ts',
+      },
       formats: ['es'],
-      fileName: 'index',
     },
   },
 });

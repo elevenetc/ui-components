@@ -1,7 +1,4 @@
-export interface HorizontalRect {
-  left: number;
-  right: number;
-}
+import type { HorizontalRect } from '../../shared/measure.ts';
 
 export const JOIN_START = 1;
 export const JOIN_END = 2;

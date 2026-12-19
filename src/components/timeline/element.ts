@@ -1,33 +1,18 @@
 import css from './style.css?inline';
-import { HIDDEN, joinAttribute, resolveCollisions, resolveTickCollisions, type HorizontalRect } from './collisions.ts';
+import { createShadowRoot, defineElement, upgradeProperties } from '../../shared/element.ts';
+import { measureWithin } from '../../shared/measure.ts';
+import { createScrollSync } from '../../shared/scrollSync.ts';
+import { horizontalWheelDelta } from '../../shared/wheel.ts';
+import { HIDDEN, joinAttribute, resolveCollisions, resolveTickCollisions } from './collisions.ts';
 import { formatDuration, type TickFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
 import { renderTimelineHtml } from './render.ts';
-import { createScrollSync } from './scrollSync.ts';
-import { horizontalWheelDelta } from './wheel.ts';
 import { anchoredScrollLeft, clampZoom, maxZoomFor, ZOOM_STEP } from './zoom.ts';
 
 export const TIMELINE_TAG_NAME = 'timeline-view';
 
 const TICK_SPACING_PX = 8;
 
-const canAdoptStyleSheets =
-  typeof CSSStyleSheet !== 'undefined' &&
-  'replaceSync' in CSSStyleSheet.prototype &&
-  'adoptedStyleSheets' in ShadowRoot.prototype;
-
-let sharedSheet: CSSStyleSheet | undefined;
-
-function getSharedSheet(): CSSStyleSheet {
-  if (sharedSheet === undefined) {
-    sharedSheet = new CSSStyleSheet();
-    sharedSheet.replaceSync(css);
-  }
-  return sharedSheet;
-}
-
-type UpgradableProperty = 'tracks' | 'nodes' | 'formatTick' | 'zoom';
-const UPGRADABLE_PROPERTIES: readonly UpgradableProperty[] = ['tracks', 'nodes', 'formatTick', 'zoom'];
 
 // Static shell: rendered once, so controls keep focus and scroll position survives data updates
 const SHELL_HTML =
@@ -64,11 +49,7 @@ export class TimelineElement extends HTMLElement {
 
   constructor() {
     super();
-    this.#root = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
-    if (canAdoptStyleSheets) {
-      this.#root.adoptedStyleSheets = [getSharedSheet()];
-    }
-    this.#root.innerHTML = (canAdoptStyleSheets ? '' : `<style>${css}</style>`) + SHELL_HTML;
+    this.#root = createShadowRoot(this, css, SHELL_HTML);
     this.#scroll = this.#root.querySelector('[data-scroll]')!;
     this.#bars = this.#root.querySelector('[data-bars]')!;
     this.#rulerViewport = this.#root.querySelector('[data-ruler-viewport]')!;
@@ -86,13 +67,7 @@ export class TimelineElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    // Properties assigned before the element was defined are own properties that shadow the setters
-    UPGRADABLE_PROPERTIES.forEach((property) => {
-      if (!Object.hasOwn(this, property)) return;
-      const value = this[property];
-      delete (this as Partial<Record<UpgradableProperty, unknown>>)[property];
-      (this as Record<UpgradableProperty, unknown>)[property] = value;
-    });
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTick', 'zoom']);
     this.#resizeObserver.observe(this);
   }
 
@@ -243,29 +218,14 @@ export class TimelineElement extends HTMLElement {
       });
     });
 
+    // Hidden nodes and ticks use visibility (not display), so they keep their geometry for the next measurement
     const hiddenTicks = resolveTickCollisions(ticks.map(measureWithin(ruler)), TICK_SPACING_PX);
     ticks.forEach((tick, index) => tick.toggleAttribute('data-hidden', hiddenTicks[index] === 1));
   }
 }
 
-/**
- * Horizontal rect relative to `container`, in CSS px. getBoundingClientRect is in visual px
- * (ancestor zoom/transform scale it), while gaps and extensions are CSS px.
- * Hidden nodes and ticks use visibility (not display), so they keep their geometry for the next measurement.
- */
-function measureWithin(container: HTMLElement): (element: HTMLElement) => HorizontalRect {
-  const containerRect = container.getBoundingClientRect();
-  const scale = containerRect.width / container.offsetWidth || 1;
-  return (element) => {
-    const rect = element.getBoundingClientRect();
-    return { left: (rect.left - containerRect.left) / scale, right: (rect.right - containerRect.left) / scale };
-  };
-}
-
 export function defineTimelineElement(tagName: string = TIMELINE_TAG_NAME): void {
-  if (customElements.get(tagName) === undefined) {
-    customElements.define(tagName, TimelineElement);
-  }
+  defineElement(tagName, TimelineElement);
 }
 
 declare global {
