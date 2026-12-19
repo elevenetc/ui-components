@@ -12,6 +12,8 @@ export interface TimelineTrack {
   label?: string;
   /** Visible heading above the bar. */
   subtitle?: string;
+  /** CSS colour of this track's nodes. Defaults to `--timeline-node-bg`. */
+  color?: string;
   nodes: readonly TimelineNode[];
 }
 
@@ -27,6 +29,7 @@ export interface TimelineItem {
 export interface TrackLayout {
   label?: string;
   subtitle?: string;
+  color?: string;
   items: readonly TimelineItem[];
 }
 
@@ -40,18 +43,22 @@ export interface TimelineLayout {
 
 /** Arranges tracks on a shared time axis. A single timeline is a composite with one track. */
 export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayout {
-  tracks.forEach((track, trackIndex) => track.nodes.forEach((node, index) => assertValidNode(node, trackIndex, index)));
+  tracks.forEach((track, trackIndex) => {
+    assertValidColor(track.color, trackIndex);
+    track.nodes.forEach((node, index) => assertValidNode(node, trackIndex, index));
+  });
 
   const all = tracks.flatMap((track) => track.nodes);
   if (all.length === 0) {
-    return { origin: 0, span: 1, tracks: tracks.map(({ label, subtitle }) => ({ label, subtitle, items: [] })) };
+    return { origin: 0, span: 1, tracks: tracks.map(({ label, subtitle, color }) => ({ label, subtitle, color, items: [] })) };
   }
 
   const origin = all.reduce((acc, node) => Math.min(acc, node.start), Number.POSITIVE_INFINITY);
   const max = all.reduce((acc, node) => Math.max(acc, node.end), origin);
-  const trackLayouts = tracks.map(({ label, subtitle, nodes }) => ({
+  const trackLayouts = tracks.map(({ label, subtitle, color, nodes }) => ({
     label,
     subtitle,
+    color,
     items: [...nodes]
       .map(({ name, start, end }, index) => ({ name, index, start: start - origin, end: end - origin }))
       .sort((a, b) => a.start - b.start || a.end - b.end),
@@ -63,6 +70,14 @@ export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayou
     span: max - origin || 1,
     tracks: trackLayouts,
   };
+}
+
+// Goes into an inline style: anything that could end the declaration would leak into other properties
+function assertValidColor(color: string | undefined, trackIndex: number): void {
+  if (color === undefined) return;
+  if (typeof color !== 'string' || color.trim() === '' || /[;{}]/.test(color)) {
+    throw new TypeError(`Track #${trackIndex}: color must be a CSS colour string, got ${JSON.stringify(color)}`);
+  }
 }
 
 function assertValidNode(node: TimelineNode, trackIndex: number, index: number): void {

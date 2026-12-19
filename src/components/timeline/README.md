@@ -18,7 +18,7 @@ document.body.append(timeline);
 
 | Member                       | Description                                                                              |
 |------------------------------|------------------------------------------------------------------------------------------|
-| `tracks`                     | `{ label?, subtitle?, nodes: { name, start, end, metadata? }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar; `label` is the accessible name (defaults to `subtitle`) |
+| `tracks`                     | `{ label?, subtitle?, color?, nodes: { name, start, end, metadata? }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar; `label` is the accessible name (defaults to `subtitle`); `color` is a CSS colour for the track's nodes (default `--timeline-node-bg`) |
 | `nodes`                      | Shorthand for a single track                                                             |
 | `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
@@ -31,6 +31,8 @@ document.body.append(timeline);
 | `searchQuery`                | Text of the search field (default `''`). Setting it updates the field and the matches   |
 | `searchMatches`              | `{ track, index }[]` of nodes matching `searchQuery`, in track then input order; `[]` when blank |
 | `searchchange` event         | `detail: { query, matches }`. Fired when the user types in the search field              |
+| `highlight`                  | `'default'` or `'heatmap'`. Node colouring, also picked in the Highlight dropdown. See [Highlight](#highlight) |
+| `highlightchange` event      | `detail: { highlight }`. Fired when the user picks a mode in the dropdown                |
 
 ### Times
 
@@ -68,6 +70,23 @@ A search field sits left of the zoom buttons. Nodes whose name contains the trim
 track get a ring (`--timeline-node-match-ring`); the others are dimmed (`--timeline-node-dimmed-opacity`) but stay in
 place and clickable. A blank query clears the search. Matches survive data updates (they are recomputed) and don't
 change the click selection, which keeps its own ring. Matches hidden by collisions appear when zoomed in.
+
+### Track colour
+
+`color` on a track paints its nodes with any CSS colour (`'#7048e8'`, `'light-dark(#0c8599, #15aabf)'`). Hover and
+selected shades are derived from it. A non-string, blank colour, or one containing `;`, `{` or `}` throws.
+
+### Highlight
+
+A dropdown between the search field and the zoom buttons switches the node colouring:
+
+| Mode            | Colouring                                                                              |
+|-----------------|----------------------------------------------------------------------------------------|
+| Default         | Track `color`, or `--timeline-node-bg`                                                  |
+| Time heat-map   | By duration across all tracks: shortest `--timeline-heatmap-cold` (green), through `--timeline-heatmap-mid` (orange), to longest `--timeline-heatmap-hot` (red); linear. Overrides track colours. When all durations are equal, every node is cold |
+
+The heat of every node is rendered up front, so switching modes is CSS-only. In heat-map mode, search matches use
+`--timeline-heatmap-match-ring` (blue), since the amber default ring disappears on mid-heat nodes.
 
 ### Details panel
 
@@ -119,7 +138,8 @@ Set these CSS variables on the host:
 - `--timeline-panel-bg`, `--timeline-panel-border`, `--timeline-panel-padding`, `--timeline-panel-radius`,
   `--timeline-title-font`, `--timeline-title-fg`, `--timeline-control-size`
 - `--timeline-search-width`, `--timeline-search-bg`, `--timeline-search-fg`, `--timeline-search-border`,
-  `--timeline-node-match-ring`, `--timeline-node-dimmed-opacity`
+  `--timeline-node-match-ring`, `--timeline-node-dimmed-opacity`, `--timeline-select-width` (Highlight dropdown, defaults to the search width)
+- `--timeline-heatmap-cold`, `--timeline-heatmap-mid`, `--timeline-heatmap-hot`, `--timeline-heatmap-match-ring`
 - `--timeline-details-width`, `--timeline-details-gap` (between timeline and panel), `--timeline-details-title-font`,
   `--timeline-details-font`, `--timeline-details-key-fg`, `--timeline-details-value-fg`, `--timeline-details-empty-fg`
 - `--timeline-subtitle-font`, `--timeline-subtitle-fg`, `--timeline-subtitle-gap` (between subtitle and its bar)
@@ -139,6 +159,7 @@ Set these CSS variables on the host:
 | `nodeSelection.ts` | Node selection toggle and validation                               |
 | `summary.ts`    | Totals, longest/shortest node, scroll that reveals a node             |
 | `search.ts`     | Query normalization, node name matching                               |
+| `heatmap.ts`    | Highlight modes, duration range and per-node heat                     |
 | `format.ts`     | Default time formatter                                                |
 | `element.ts`    | Custom element: shell, state, measuring, scroll sync, wheel           |
 | `style.css`     | All styling; geometry from CSS variables                              |

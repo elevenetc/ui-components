@@ -22,10 +22,19 @@ export {
   TIMELINE_TAG_NAME,
   TimelineElement,
   defineTimelineElement,
+  type HighlightEventDetail,
   type NodeSelectEventDetail,
   type SearchEventDetail,
   type TimeSelectEventDetail,
 } from './element.ts';
+export {
+  durationHeat,
+  durationRange,
+  HIGHLIGHTS,
+  isHighlight,
+  type DurationRange,
+  type TimelineHighlight,
+} from './heatmap.ts';
 export { matchNodes, normalizeQuery } from './search.ts';
 export { nodeInTracks, sameNode, toggleNode, type NodeRef } from './nodeSelection.ts';
 export {

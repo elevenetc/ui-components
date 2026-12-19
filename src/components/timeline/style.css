@@ -47,6 +47,13 @@
     --timeline-search-border: var(--timeline-track-border);
     --timeline-node-match-ring: light-dark(#f59f00, #ffd43b);
     --timeline-node-dimmed-opacity: 0.3;
+    /* Heatmap highlight: shortest node (cold) -> mid -> longest node (hot) */
+    --timeline-heatmap-cold: light-dark(#2f9e44, #37b24d);
+    --timeline-heatmap-mid: light-dark(#f08c00, #f59f00);
+    --timeline-heatmap-hot: light-dark(#e03131, #f03e3e);
+    /* The default match ring is amber, invisible on mid-heat nodes: blue is outside the green-red scale */
+    --timeline-heatmap-match-ring: light-dark(#1c7ed6, #4dabf7);
+    --timeline-select-width: var(--timeline-search-width);
     /* Selected node details panel (shown with the `details` attribute) */
     --timeline-details-width: 240px;
     --timeline-details-gap: 8px;
@@ -351,7 +358,8 @@
     gap: 2px;
   }
 
-  [data-search] {
+  [data-search],
+  [data-highlight] {
     flex: 0 1 var(--timeline-search-width);
     min-width: 0;
     box-sizing: border-box;
@@ -372,6 +380,38 @@
       outline: 2px solid var(--timeline-node-bg);
       outline-offset: -1px;
     }
+  }
+
+  /* Wraps the select: a select can't hold the chevron pseudo-element, and the native arrow sits flush to the edge */
+  [data-highlight-field] {
+    flex: 0 1 var(--timeline-select-width);
+    min-width: 0;
+    position: relative;
+    display: flex;
+
+    /* Chevron in the field's text colour, inset like the text */
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      width: 5px;
+      height: 5px;
+      border-right: 1.5px solid var(--timeline-ruler-fg);
+      border-bottom: 1.5px solid var(--timeline-ruler-fg);
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+  }
+
+  [data-highlight] {
+    flex: 1;
+    appearance: none;
+    /* Room for the chevron, with the same inset on the right as the text has on the left */
+    padding-right: 26px;
+    /* Muted like the search placeholder: the mode is a secondary control */
+    color: var(--timeline-ruler-fg);
+    cursor: pointer;
   }
 
   [data-zoom] {
@@ -434,27 +474,53 @@
     /* clip, not hidden: hidden would make the node a scroll container and break the sticky label */
     overflow: clip;
     border-radius: var(--timeline-node-radius);
-    background: var(--timeline-node-bg);
+    /* Per-node colours, overridden by the track colour and the heatmap below */
+    --node-bg: var(--timeline-node-bg);
+    --node-hover-bg: var(--timeline-node-hover-bg);
+    --node-selected-bg: var(--timeline-node-selected-bg);
+    background: var(--node-bg);
     color: var(--timeline-node-fg);
     container-type: inline-size;
     cursor: pointer;
 
     &:hover {
-      background: var(--timeline-node-hover-bg);
+      background: var(--node-hover-bg);
     }
 
     /* Inset ring, not an outline: the bar viewport clips anything drawn outside the lane */
     &[data-selected] {
-      background: var(--timeline-node-selected-bg);
+      background: var(--node-selected-bg);
       box-shadow: inset 0 0 0 var(--timeline-node-selected-ring-width) var(--timeline-node-selected-ring);
     }
+  }
+
+  /* The theme's hover/selected shades are derived from --timeline-node-bg on the host; other colours derive their own */
+  [data-colored] > [data-timeline-node],
+  [data-highlight-mode='heatmap'] [data-timeline-node] {
+    --node-hover-bg: color-mix(in lab, var(--node-bg), white 18%);
+    --node-selected-bg: color-mix(in lab, var(--node-bg), black 22%);
+  }
+
+  [data-colored] > [data-timeline-node] {
+    --node-bg: var(--track-color);
+  }
+
+  /* After the track colour: the heatmap wins. --heat (0..1) is rendered on every node, so switching needs no re-render.
+     Two segments: cold -> mid over the first half, then -> hot; a direct cold/hot mix turns muddy in the middle. */
+  [data-highlight-mode='heatmap'] [data-timeline-node] {
+    --node-match-ring: var(--timeline-heatmap-match-ring);
+    --node-bg: color-mix(
+      in oklch,
+      var(--timeline-heatmap-hot) calc(clamp(0, var(--heat, 0) * 2 - 1, 1) * 100%),
+      color-mix(in oklch, var(--timeline-heatmap-mid) calc(clamp(0, var(--heat, 0) * 2, 1) * 100%), var(--timeline-heatmap-cold))
+    );
   }
 
   /* Search: matches get a ring, the rest fade out but stay in place and clickable */
   [data-searching] [data-timeline-node] {
     /* The click selection keeps its own ring */
     &[data-match]:not([data-selected]) {
-      box-shadow: inset 0 0 0 var(--timeline-node-selected-ring-width) var(--timeline-node-match-ring);
+      box-shadow: inset 0 0 0 var(--timeline-node-selected-ring-width) var(--node-match-ring, var(--timeline-node-match-ring));
     }
 
     &:not([data-match]) {

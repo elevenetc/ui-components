@@ -5,6 +5,7 @@ import { createScrollSync } from '../../shared/scrollSync.ts';
 import { horizontalWheelDelta } from '../../shared/wheel.ts';
 import { HIDDEN, joinAttribute, resolveCollisions, timesFit } from './collisions.ts';
 import { formatDuration, type TimeFormatter } from './format.ts';
+import { isHighlight, type TimelineHighlight } from './heatmap.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
 import { assertValidNodeRef, nodeInTracks, toggleNode, type NodeRef } from './nodeSelection.ts';
 import { renderDetailsHtml, renderSummaryHtml, renderTicksHtml, renderTimelineHtml } from './render.ts';
@@ -40,6 +41,10 @@ export interface SearchEventDetail {
   matches: readonly NodeRef[];
 }
 
+export interface HighlightEventDetail {
+  highlight: TimelineHighlight;
+}
+
 // Distance between ruler marks; room for a label such as 12:34:56 plus breathing space
 const MIN_TICK_SPACING_PX = 80;
 
@@ -50,6 +55,12 @@ const SHELL_HTML =
   `<div data-header>` +
   `<div data-title><slot name="title"></slot></div>` +
   `<input type="search" data-search placeholder="Search" aria-label="Search nodes" autocomplete="off" spellcheck="false">` +
+  `<span data-highlight-field>` +
+  `<select data-highlight aria-label="Highlight" title="Highlight">` +
+  `<option value="default">Default</option>` +
+  `<option value="heatmap">Time heat-map</option>` +
+  `</select>` +
+  `</span>` +
   `<div data-controls role="group" aria-label="Zoom">` +
   `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
   `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
@@ -85,6 +96,7 @@ export class TimelineElement extends HTMLElement {
   #selectedNode: NodeRef | null = null;
   #searchQuery = '';
   #searchMatches: readonly NodeRef[] = [];
+  #highlight: TimelineHighlight = 'default';
   /** Offsets covered by the rendered ticks; `null` forces a re-render. */
   #tickWindow: TickWindow | null = null;
   /** Last pointer x over the ruler (viewport px), `null` while the pointer is outside it. */
@@ -102,6 +114,7 @@ export class TimelineElement extends HTMLElement {
   readonly #zoomOutButton: HTMLButtonElement;
   readonly #zoomInButton: HTMLButtonElement;
   readonly #searchInput: HTMLInputElement;
+  readonly #highlightSelect: HTMLSelectElement;
   readonly #details: HTMLElement;
   readonly #detailsContent: HTMLElement;
   readonly #summary: HTMLElement;
@@ -126,6 +139,8 @@ export class TimelineElement extends HTMLElement {
     this.#zoomInButton.addEventListener('click', () => this.zoomIn());
     this.#searchInput = this.#root.querySelector('[data-search]')!;
     this.#searchInput.addEventListener('input', () => this.#onSearchInput());
+    this.#highlightSelect = this.#root.querySelector('[data-highlight]')!;
+    this.#highlightSelect.addEventListener('change', () => this.#onHighlightChange());
     this.#details = this.#root.querySelector('[data-details]')!;
     this.#detailsContent = this.#root.querySelector('[data-details-content]')!;
     this.#summary = this.#root.querySelector('[data-summary]')!;
@@ -153,7 +168,7 @@ export class TimelineElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery', 'details']);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery', 'highlight', 'details']);
     this.#resizeObserver.observe(this.#rulerViewport);
   }
 
@@ -271,6 +286,18 @@ export class TimelineElement extends HTMLElement {
   /** Nodes matching `searchQuery`, in track then input order. Empty when the query is blank. */
   get searchMatches(): readonly NodeRef[] {
     return this.#searchMatches;
+  }
+
+  /** How nodes are coloured: `'default'` (track `color` or the theme colour) or `'heatmap'` (shortest green, longest red). */
+  get highlight(): TimelineHighlight {
+    return this.#highlight;
+  }
+
+  set highlight(highlight: TimelineHighlight) {
+    if (!isHighlight(highlight)) throw new RangeError(`highlight must be 'default' or 'heatmap', got ${String(highlight)}`);
+    this.#highlight = highlight;
+    this.#highlightSelect.value = highlight;
+    this.#bars.setAttribute('data-highlight-mode', highlight);
   }
 
   zoomIn(): void {
@@ -424,6 +451,17 @@ export class TimelineElement extends HTMLElement {
     this.dispatchEvent(
       new CustomEvent<SearchEventDetail>('searchchange', {
         detail: { query: this.#searchQuery, matches: this.#searchMatches },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  #onHighlightChange(): void {
+    this.highlight = this.#highlightSelect.value as TimelineHighlight;
+    this.dispatchEvent(
+      new CustomEvent<HighlightEventDetail>('highlightchange', {
+        detail: { highlight: this.#highlight },
         bubbles: true,
         composed: true,
       }),
@@ -611,5 +649,6 @@ declare global {
     timeselect: CustomEvent<TimeSelectEventDetail>;
     nodeselect: CustomEvent<NodeSelectEventDetail>;
     searchchange: CustomEvent<SearchEventDetail>;
+    highlightchange: CustomEvent<HighlightEventDetail>;
   }
 }

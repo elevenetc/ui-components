@@ -1,4 +1,4 @@
-import type { NodeRef, TimeFormatter, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
+import type { NodeRef, TimeFormatter, TimelineHighlight, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
 
 export interface DemoCase {
   title: string;
@@ -15,6 +15,8 @@ export interface DemoCase {
   selectedTime?: number;
   /** Selected node on load. */
   selectedNode?: NodeRef;
+  /** Highlight mode on load. */
+  highlight?: TimelineHighlight;
   /** Search field text on load. */
   searchQuery?: string;
   /** Shows the details panel. */
@@ -85,7 +87,75 @@ const deploymentTracks: TimelineTrack[] = [
   },
 ];
 
+const ciTracks: TimelineTrack[] = [
+  {
+    label: 'build',
+    color: '#7048e8',
+    nodes: [
+      { name: 'checkout', start: 0, end: 8 },
+      { name: 'compile', start: 8, end: 95 },
+      { name: 'package', start: 95, end: 120 },
+    ],
+  },
+  {
+    label: 'test',
+    color: 'light-dark(#0c8599, #15aabf)',
+    nodes: [
+      { name: 'unit', start: 96, end: 160 },
+      { name: 'integration', start: 125, end: 260 },
+    ],
+  },
+  {
+    label: 'deploy',
+    nodes: [
+      { name: 'staging', start: 265, end: 300 },
+      { name: 'smoke', start: 300, end: 318 },
+      { name: 'production', start: 330, end: 382 },
+    ],
+  },
+];
+
 export const demoCases: DemoCase[] = [
+  {
+    title: 'Track colours',
+    note: 'build and test set color (test uses light-dark()); deploy has none and keeps --timeline-node-bg. Hover and selected shades derive from each colour.',
+    selectedNode: { track: 0, index: 1 },
+    tracks: ciTracks,
+  },
+  {
+    title: 'Highlight: time heat-map on load',
+    note: 'highlight = "heatmap". Shortest node green, longest red, linear in between across all tracks; overrides track colours. Switch with the Highlight dropdown.',
+    highlight: 'heatmap',
+    details: true,
+    tracks: ciTracks,
+  },
+  {
+    title: 'Highlight: heat-map with search and equal durations',
+    note: 'searchQuery = "1". Search still dims non-matches; in heat-map mode the match ring is blue (--timeline-heatmap-match-ring). The second track has equal durations only, but the range is shared, so its nodes are mid-scale.',
+    highlight: 'heatmap',
+    searchQuery: '1',
+    tracks: [
+      { label: 'mixed', nodes: generateSequential(30, 7) },
+      { label: 'equal', nodes: [0, 12, 24, 36].map((start, index) => ({ name: `same-${index}`, start, end: start + 10 })) },
+    ],
+  },
+  {
+    title: 'Highlight: heat-map, all durations equal',
+    note: 'No longest node: every node counts as shortest (green).',
+    highlight: 'heatmap',
+    nodes: [0, 12, 24].map((start, index) => ({ name: `same-${index}`, start, end: start + 10 })),
+  },
+  {
+    title: 'Highlight: heat-map, 10,000 elements',
+    note: 'Heat is rendered on every node, so switching mode is CSS-only.',
+    highlight: 'heatmap',
+    nodes: generateSequential(10_000, 4),
+  },
+  {
+    title: 'Invalid track colour',
+    note: 'A colour with ";" could leak into other style properties: the element throws; the error is shown below.',
+    tracks: [{ color: 'red; display: none', nodes: [{ name: 'x', start: 0, end: 1 }] }],
+  },
   {
     title: 'Details panel: nothing selected',
     note: 'details attribute set. With nothing selected the panel shows total time, item count and the longest/shortest item; clicking its name selects it. Click a node to show its name, times and metadata; click it again to clear.',

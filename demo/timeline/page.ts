@@ -63,6 +63,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
     if (demoCase.zoom) timeline.zoom = demoCase.zoom;
     if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;
     if (demoCase.selectedNode) timeline.selectedNode = demoCase.selectedNode;
+    if (demoCase.highlight) timeline.highlight = demoCase.highlight;
     if (demoCase.searchQuery) timeline.searchQuery = demoCase.searchQuery;
     showSelection();
     showNodeSelection();

@@ -115,7 +115,7 @@ describe('renderTimelineHtml', () => {
   it('renders one positioned node per item', () => {
     const { bars: html } = renderTimelineHtml(single(example));
     expect(html).toContain('style="--span:20"');
-    expect(html).toContain('style="--start:12;--end:14"');
+    expect(html).toContain('style="--start:12;--end:14;--heat:0.111"');
     expect(html.match(/data-timeline-node/g)).toHaveLength(4);
   });
 

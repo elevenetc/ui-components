@@ -1,5 +1,6 @@
 import { escapeHtml } from '../../shared/html.ts';
 import { formatDuration, type TimeFormatter } from './format.ts';
+import { durationHeat, durationRange } from './heatmap.ts';
 import type { TimelineItem, TimelineLayout, TrackLayout } from './model.ts';
 
 export interface TimelineHtml {
@@ -16,23 +17,29 @@ export interface TimelineHtml {
 export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeFormatter = formatDuration): TimelineHtml {
   const { origin, span, tracks } = layout;
   const format = (offset: number): string => escapeHtml(formatTime(offset, origin + offset));
+  const range = durationRange(layout);
+  // Always rendered, so switching to the heatmap is a CSS-only change; rounded to keep the HTML small
+  const heat = (start: number, end: number): number =>
+    range === null ? 0 : Math.round(durationHeat(end - start, range) * 1000) / 1000;
   const renderItem = ({ name, index, start, end }: TimelineItem): string => {
     const label = escapeHtml(name);
     const [from, to] = [format(start), format(end)];
     return (
-      `<li data-timeline-node data-index="${index}" title="${label} (${from} – ${to})" style="--start:${start};--end:${end}">` +
+      `<li data-timeline-node data-index="${index}" title="${label} (${from} – ${to})" ` +
+      `style="--start:${start};--end:${end};--heat:${heat(start, end)}">` +
       `<span data-label>${label}</span>` +
       `<span data-times><span data-time="start">${from}</span><span data-time="end">${to}</span></span>` +
       `</li>`
     );
   };
-  const renderBar = ({ label, subtitle, items }: TrackLayout, track: number): string => {
+  const renderBar = ({ label, subtitle, color, items }: TrackLayout, track: number): string => {
     const name = label ?? subtitle;
+    const colorStyle = color === undefined ? '' : `;--track-color:${escapeHtml(color)}`;
     return (
       `<div data-track-row>` +
       (subtitle === undefined ? '' : `<div data-subtitle aria-hidden="true">${escapeHtml(subtitle)}</div>`) +
       `<div data-bar-frame><div data-bar-viewport><div data-bar-content>` +
-      `<ol data-lane data-track="${track}" style="--span:${span}"${name === undefined ? '' : ` aria-label="${escapeHtml(name)}"`}>` +
+      `<ol data-lane data-track="${track}"${color === undefined ? '' : ' data-colored'} style="--span:${span}${colorStyle}"${name === undefined ? '' : ` aria-label="${escapeHtml(name)}"`}>` +
       `${items.map(renderItem).join('')}</ol>` +
       `</div></div></div>` +
       `</div>`
