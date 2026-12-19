@@ -1,3 +1,4 @@
+import { isSafeCssColor } from '../../shared/color.ts';
 import { edgeLabelAnchor, routeEdge, type EdgeLabelAnchor, type Point, type Rect } from './routing.ts';
 
 export interface GraphBadge {
@@ -11,6 +12,8 @@ export interface GraphNodeSpec {
   /** Defaults to the id. */
   label?: string;
   badge?: string | GraphBadge;
+  /** CSS colour of the node fill, like a timeline track colour. Overrides the group colour; a state overrides both. */
+  color?: string;
   /** Grid column relative to the group anchor. Defaults to the previous node's column. */
   col?: number;
   /** Grid row relative to the group anchor. Defaults to the row below the previous node. */
@@ -23,6 +26,8 @@ export interface GraphGroupSpec {
   /** Grid cell of the group anchor. Fractions are allowed. */
   col: number;
   row: number;
+  /** CSS colour of every node in the group, unless the node sets its own. */
+  color?: string;
   /** Renders the whole group dimmed, e.g. an alternative path. */
   muted?: boolean;
   /** Stacked top to bottom unless a node sets its own `col`/`row`. */
@@ -70,6 +75,8 @@ export interface GraphNodeData {
   label?: string;
   badge?: string | GraphBadge;
   tooltip?: string;
+  /** Ring and darker fill, like a selected timeline node. */
+  selected?: boolean;
 }
 
 export interface GraphEdgeData {
@@ -91,6 +98,8 @@ export interface PlacedNode {
   badge?: GraphBadge;
   tooltip?: string;
   state?: GraphNodeState;
+  color?: string;
+  selected?: boolean;
   rect: Rect;
 }
 
@@ -193,6 +202,7 @@ export function applyGraphData(layout: GraphLayout, data: GraphData = {}): Graph
         badge: entry?.badge === undefined ? node.badge : toBadge(entry.badge),
         tooltip: entry?.tooltip ?? node.tooltip,
         state,
+        selected: entry?.selected === true,
       };
     }),
   }));
@@ -236,6 +246,9 @@ function placeGroups(groups: readonly GraphGroupSpec[], metrics: GraphMetrics): 
     if (group.title !== undefined && typeof group.title !== 'string') {
       throw new TypeError(`${where} "${group.id}": title must be a string`);
     }
+    if (group.color !== undefined && !isSafeCssColor(group.color)) {
+      throw new TypeError(`${where} "${group.id}": color must be a CSS colour string, got ${JSON.stringify(group.color)}`);
+    }
     if (!Array.isArray(group.nodes)) throw new TypeError(`${where} "${group.id}": nodes must be an array`);
 
     let previous = { col: 0, row: -1 };
@@ -252,6 +265,7 @@ function placeGroups(groups: readonly GraphGroupSpec[], metrics: GraphMetrics): 
         id: node.id,
         label: node.label ?? node.id,
         badge: node.badge === undefined ? undefined : toBadge(node.badge),
+        color: node.color ?? group.color,
         rect: {
           x: (group.col + cell.col) * (nodeWidth + colGap),
           y: (group.row + cell.row) * (nodeHeight + rowGap),
@@ -282,6 +296,9 @@ function assertValidNodeSpec(node: GraphNodeSpec, where: string): void {
     throw new RangeError(`${where} "${node.id}": col and row must be finite numbers`);
   }
   if (node.badge !== undefined) assertValidBadge(node.badge, `${where} "${node.id}"`);
+  if (node.color !== undefined && !isSafeCssColor(node.color)) {
+    throw new TypeError(`${where} "${node.id}": color must be a CSS colour string, got ${JSON.stringify(node.color)}`);
+  }
 }
 
 function assertValidBadge(badge: string | GraphBadge, where: string): void {
@@ -367,6 +384,9 @@ function assertValidData(data: GraphData): void {
       throw new RangeError(`${where}: state must be one of ${NODE_STATES.join(', ')}`);
     }
     if (node.label !== undefined && typeof node.label !== 'string') throw new TypeError(`${where}: label must be a string`);
+    if (node.selected !== undefined && typeof node.selected !== 'boolean') {
+      throw new TypeError(`${where}: selected must be a boolean`);
+    }
     if (node.tooltip !== undefined && typeof node.tooltip !== 'string') {
       throw new TypeError(`${where}: tooltip must be a string`);
     }

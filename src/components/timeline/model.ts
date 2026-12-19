@@ -1,3 +1,5 @@
+import { isSafeCssColor } from '../../shared/color.ts';
+
 export interface TimelineNode {
   name: string;
   start: number;
@@ -72,10 +74,9 @@ export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayou
   };
 }
 
-// Goes into an inline style: anything that could end the declaration would leak into other properties
 function assertValidColor(color: string | undefined, trackIndex: number): void {
   if (color === undefined) return;
-  if (typeof color !== 'string' || color.trim() === '' || /[;{}]/.test(color)) {
+  if (!isSafeCssColor(color)) {
     throw new TypeError(`Track #${trackIndex}: color must be a CSS colour string, got ${JSON.stringify(color)}`);
   }
 }

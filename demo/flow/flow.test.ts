@@ -4,7 +4,7 @@ import { flowGraphData, flowTimeline, nodeIdAt, type FlowEvent } from './flow.ts
 
 const spec: GraphSpec = {
   groups: [
-    { id: 'a', title: 'A', col: 0, row: 0, nodes: [{ id: 'start', label: 'Start' }, 'check'] },
+    { id: 'a', title: 'A', col: 0, row: 0, color: 'red', nodes: [{ id: 'start', label: 'Start' }, 'check'] },
     { id: 'b', col: 1, row: 0, nodes: ['done', 'skipped'] },
     { id: 'empty', col: 2, row: 0, nodes: ['never'] },
   ],
@@ -17,13 +17,13 @@ const spec: GraphSpec = {
 
 const events: FlowEvent[] = [
   { node: 'done', start: 20, end: 30 },
-  { node: 'check', start: 5, end: 8, error: true },
+  { node: 'check', start: 5, end: 8 },
   { node: 'start', start: 0, end: 4, metadata: { k: 'v' } },
 ];
 
 describe('flowTimeline', () => {
   it('makes one track per group with events, sorted by start, and maps refs back to node ids', () => {
-    const flow = flowTimeline(spec, events, { a: 'red' });
+    const flow = flowTimeline(spec, events);
     expect(flow.tracks).toEqual([
       {
         subtitle: 'A',
@@ -47,30 +47,28 @@ describe('flowTimeline', () => {
 });
 
 describe('flowGraphData', () => {
-  it('colours events, dims the rest and labels edges with the wait', () => {
+  it('leaves every event stateless so it keeps the group colour, dims the rest and labels edges with the wait', () => {
     const data = flowGraphData(spec, events);
     expect(data.missing).toBe('dim');
-    expect(data.nodes).toMatchObject({ start: { state: 'success' }, check: { state: 'error' }, done: { state: 'success' } });
+    expect(['start', 'check', 'done'].map((id) => data.nodes?.[id]?.state)).toEqual([undefined, undefined, undefined]);
     expect(data.nodes?.skipped).toBeUndefined();
     expect(data.nodes?.start?.tooltip).toBe('start: 0:00 – 0:04');
     expect(data.edges).toEqual({
-      'start->check': { state: 'error', label: 'wait 0:01' },
-      'check->done': { state: 'success', label: 'wait 0:12' },
+      'start->check': { label: 'wait 0:01' },
+      'check->done': { label: 'wait 0:12' },
     });
   });
 
-  it('replays up to the pinned time: later events are absent, a running one is a warning', () => {
+  it('replays up to the pinned time: later events are absent, a running one says so in the tooltip', () => {
     const data = flowGraphData(spec, events, { time: 6, selected: null });
     expect(Object.keys(data.nodes ?? {}).sort()).toEqual(['check', 'start']);
-    expect(data.nodes?.check?.state).toBe('error');
-    expect(flowGraphData(spec, events, { time: 25, selected: null }).nodes?.done).toMatchObject({
-      state: 'warning',
-      tooltip: 'done: 0:20 – 0:30 (running)',
-    });
+    expect(flowGraphData(spec, events, { time: 25, selected: null }).nodes?.done?.tooltip).toBe(
+      'done: 0:20 – 0:30 (running)'
+    );
   });
 
-  it('marks the selected node', () => {
+  it('marks only the selected node', () => {
     const data = flowGraphData(spec, events, { time: null, selected: 'done' });
-    expect(data.nodes).toMatchObject({ start: { state: 'success' }, check: { state: 'error' }, done: { state: 'info' } });
+    expect(data.nodes).toMatchObject({ start: { selected: false }, check: { selected: false }, done: { selected: true } });
   });
 });

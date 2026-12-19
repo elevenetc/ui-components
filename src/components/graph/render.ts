@@ -81,9 +81,12 @@ function renderNode(node: PlacedNode): string {
       ? ''
       : `<span data-badge${node.badge.color === undefined ? '' : ` style="--graph-badge-bg:${escapeHtml(node.badge.color)}"`}>` +
         `${escapeHtml(node.badge.text)}</span>`;
+  const color = node.color === undefined ? '' : `;--node-color:${escapeHtml(node.color)}`;
   return (
-    `<li data-node="${escapeHtml(node.id)}"${stateAttribute(node.state)} title="${escapeHtml(node.tooltip ?? node.label)}" ` +
-    `style="left:${x}px;top:${y}px;width:${width}px;height:${height}px">` +
+    `<li data-node="${escapeHtml(node.id)}"${stateAttribute(node.state)}` +
+    `${node.color === undefined ? '' : ' data-colored'}${node.selected ? ' data-selected' : ''} ` +
+    `title="${escapeHtml(node.tooltip ?? node.label)}" ` +
+    `style="left:${x}px;top:${y}px;width:${width}px;height:${height}px${color}">` +
     `<span data-label>${label}</span>${badge}` +
     `</li>`
   );

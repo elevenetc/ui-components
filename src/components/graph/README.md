@@ -77,6 +77,9 @@ graph.fit();
 | `hideSearch` (`hide-search` attribute) | Hides the search field, e.g. when another component owns the search and sets `searchQuery` |
 
 - Node states: `success`, `info`, `warning`, `error`, `muted`. Edge states: `success`, `error`, `muted`.
+- Node colour: `color` (any CSS colour) on a group fills its nodes, like a timeline track colour; a node's own `color`
+  overrides it. A state replaces the colour. A blank colour, or one containing `;`, `{` or `}`, throws.
+- `data.nodes[id].selected: true` adds a ring and, on coloured nodes, a darker fill, like a selected timeline node.
 - A muted node (muted group, `state: 'muted'`, or missing with `missing: 'dim'`) mutes its edges, unless the edge has
   its own state.
 - Metrics (px, in `spec.metrics`): `nodeWidth` 180, `nodeHeight` 44, `colGap` 80, `rowGap` 32, `padding` 24,
@@ -103,7 +106,8 @@ Invalid input throws, and the previous state is kept.
 
 Set these CSS variables on the host:
 - Frame: `--graph-bg`, `--graph-border`, `--graph-radius`, `--graph-height` (diagram area below the header; default: the diagram's natural height), `--graph-max-height`. Zoom never resizes the viewport
-- Nodes: `--graph-node-bg`, `--graph-node-fg`, `--graph-node-border`, `--graph-node-radius`, `--graph-font`
+- Nodes: `--graph-node-bg`, `--graph-node-fg`, `--graph-node-border`, `--graph-node-radius`, `--graph-font`,
+  `--graph-node-colored-fg` (text on coloured nodes), `--graph-node-selected-ring`
 - States: `--graph-{success,info,warning,error}-{bg,border}`, `--graph-muted-fg`, `--graph-muted-border`
 - Edges: `--graph-edge`, `--graph-edge-width`, `--graph-edge-{success,error,muted}`, `--graph-edge-label-font`,
   `--graph-edge-label-fg`

@@ -274,6 +274,31 @@ export const demoCases: DemoCase[] = [
     hideSearch: true,
   },
   {
+    title: 'Node colours and selection',
+    note: 'color on a group fills its nodes, like a timeline track colour; a node colour overrides it. A state (error, muted) replaces the colour. data.selected adds a ring and a darker fill.',
+    spec: {
+      groups: [
+        { id: 'build', title: 'Build', col: 0, row: 0, color: '#5b8def', nodes: ['checkout', 'compile', { id: 'lint', color: '#8a6cf0' }] },
+        { id: 'deploy', title: 'Deploy', col: 1, row: 1, color: 'light-dark(#0c8599, #15aabf)', nodes: ['staging', 'smoke_tests', 'production'] },
+      ],
+      edges: [
+        { from: 'checkout', to: 'compile' },
+        { from: 'compile', to: 'lint' },
+        { from: 'lint', to: 'staging' },
+        { from: 'staging', to: 'smoke_tests' },
+        { from: 'smoke_tests', to: 'production' },
+      ],
+    },
+    data: {
+      missing: 'dim',
+      nodes: { checkout: {}, compile: { selected: true }, lint: {}, staging: {}, smoke_tests: { state: 'error' } },
+    },
+  },
+  {
+    title: 'Invalid: node colour',
+    spec: { groups: [{ id: 'g', col: 0, row: 0, color: 'red; top: 0', nodes: ['a'] }] },
+  },
+  {
     title: 'Routing in every direction',
     note: 'Right: bend in the gutter after the source, label along the bend. Left: vertical out, horizontal in. Up in the same column: loop through the right gutter, so it never overlaps a down edge.',
     spec: routingSpec,

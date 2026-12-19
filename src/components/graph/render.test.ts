@@ -35,6 +35,16 @@ describe('renderGraphHtml', () => {
     expect(html).toContain('data-group="m" data-muted');
   });
 
+  it('renders node colour as a CSS variable and selection as an attribute', () => {
+    const html = renderGraphHtml(
+      applyGraphData(layoutGraph({ groups: [{ id: 'g', col: 0, row: 0, color: '#abc', nodes: ['n'] }] }), {
+        nodes: { n: { selected: true } },
+      })
+    );
+    expect(html).toContain('data-node="n" data-colored data-selected ');
+    expect(html).toContain(';--node-color:#abc">');
+  });
+
   it('paints muted edges first and error edges last', () => {
     const html = render();
     expect(html.indexOf('data-edge="a-&gt;c"')).toBeLessThan(html.indexOf('data-edge="a-&gt;b"'));

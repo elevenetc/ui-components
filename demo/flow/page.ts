@@ -31,7 +31,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   section.append(graph, timeline, meta, status);
 
   try {
-    const flow = flowTimeline(demoCase.spec, demoCase.events, demoCase.colors);
+    const flow = flowTimeline(demoCase.spec, demoCase.events);
     const focus = (): FlowFocus => ({ time: timeline.selectedTime, selected: nodeIdAt(flow, timeline.selectedNode) });
     const sync = (): void => {
       const current = focus();

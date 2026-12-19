@@ -1,4 +1,4 @@
-import type { GraphBadge, GraphSpec } from '../../src/components/graph/index.ts';
+import type { GraphSpec } from '../../src/components/graph/index.ts';
 import type { FlowEvent } from './flow.ts';
 
 export interface DemoCase {
@@ -6,8 +6,6 @@ export interface DemoCase {
   note?: string;
   spec: GraphSpec;
   events: FlowEvent[];
-  /** Track colour per graph group id; matches the group's badge colour. */
-  colors: Record<string, string>;
 }
 
 const COLORS = {
@@ -17,11 +15,6 @@ const COLORS = {
   courier: '#8a6cf0',
 };
 
-const badge = (text: string, color: string): GraphBadge => ({ text, color });
-const APP = badge('A', COLORS.app);
-const PAY = badge('P', COLORS.payments);
-const KITCHEN = badge('K', COLORS.kitchen);
-const COURIER = badge('C', COLORS.courier);
 
 // Food delivery: the first card is declined and retried, courier and kitchen run in parallel,
 // and the "left at door" alternative is never taken, so it stays dimmed
@@ -29,48 +22,52 @@ const deliverySpec: GraphSpec = {
   groups: [
     {
       id: 'app',
+      color: COLORS.app,
       title: 'App: checkout',
       col: 0,
       row: 0,
       nodes: [
-        { id: 'order_placed', label: 'order placed', badge: APP },
-        { id: 'cart_validated', label: 'cart validated', badge: APP },
+        { id: 'order_placed', label: 'order placed' },
+        { id: 'cart_validated', label: 'cart validated' },
       ],
     },
     {
       id: 'payments',
+      color: COLORS.payments,
       title: 'Payments',
       col: 1,
       row: 1,
       nodes: [
-        { id: 'payment_requested', label: 'payment requested', badge: PAY },
-        { id: 'card_declined', label: 'card declined', badge: PAY },
-        { id: 'card_retried', label: 'card retried', badge: PAY },
-        { id: 'charge_captured', label: 'charge captured', badge: PAY },
+        { id: 'payment_requested', label: 'payment requested' },
+        { id: 'card_declined', label: 'card declined' },
+        { id: 'card_retried', label: 'card retried' },
+        { id: 'charge_captured', label: 'charge captured' },
       ],
     },
     {
       id: 'kitchen',
+      color: COLORS.kitchen,
       title: 'Restaurant: kitchen',
       col: 2,
       row: 0,
       nodes: [
-        { id: 'order_accepted', label: 'order accepted', badge: KITCHEN },
-        { id: 'cooking', badge: KITCHEN },
-        { id: 'food_ready', label: 'food ready', badge: KITCHEN },
+        { id: 'order_accepted', label: 'order accepted' },
+        { id: 'cooking' },
+        { id: 'food_ready', label: 'food ready' },
       ],
     },
     {
       id: 'courier',
+      color: COLORS.courier,
       title: 'Courier',
       col: 3,
       row: 1,
       nodes: [
-        { id: 'courier_assigned', label: 'courier assigned', badge: COURIER },
-        { id: 'at_restaurant', label: 'at restaurant', badge: COURIER },
-        { id: 'picked_up', label: 'picked up', badge: COURIER },
-        { id: 'handed_over', label: 'handed over', badge: COURIER },
-        { id: 'left_at_door', label: 'left at door', badge: COURIER, col: 1, row: 3 },
+        { id: 'courier_assigned', label: 'courier assigned' },
+        { id: 'at_restaurant', label: 'at restaurant' },
+        { id: 'picked_up', label: 'picked up' },
+        { id: 'handed_over', label: 'handed over' },
+        { id: 'left_at_door', label: 'left at door', col: 1, row: 3 },
       ],
     },
   ],
@@ -97,7 +94,7 @@ const deliveryRun: FlowEvent[] = [
   { node: 'order_placed', start: 0, end: 20, metadata: { order: '#48213', items: '3', total: '€34.60' } },
   { node: 'cart_validated', start: 20, end: 35 },
   { node: 'payment_requested', start: 35, end: 60, metadata: { method: 'card •••• 4242' } },
-  { node: 'card_declined', start: 60, end: 75, error: true, metadata: { reason: 'insufficient_funds' } },
+  { node: 'card_declined', start: 60, end: 75, metadata: { reason: 'insufficient_funds' } },
   { node: 'card_retried', start: 140, end: 170, metadata: { method: 'card •••• 1881' } },
   { node: 'charge_captured', start: 170, end: 190 },
   { node: 'order_accepted', start: 220, end: 300, metadata: { restaurant: 'Noodle Bar', eta: '25 min' } },
@@ -118,6 +115,5 @@ export const demoCases: DemoCase[] = [
       'type in the graph search to filter both.',
     spec: deliverySpec,
     events: deliveryRun,
-    colors: COLORS,
   },
 ];

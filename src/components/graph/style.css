@@ -13,6 +13,9 @@
     --graph-node-fg: light-dark(#1f2329, #e6e9ed);
     --graph-node-border: light-dark(#9aa3ae, #59626d);
     --graph-node-radius: 12px;
+    /* Nodes with a `color` (group or node): filled like timeline nodes */
+    --graph-node-colored-fg: light-dark(#ffffff, #f5f7fa);
+    --graph-node-selected-ring: light-dark(#1f2329, #ffffff);
 
     --graph-success-bg: light-dark(#b9ecc8, #1f4d2e);
     --graph-success-border: light-dark(#2f7d46, #4caf6e);
@@ -262,6 +265,13 @@
     background: var(--node-bg);
     color: var(--node-fg);
 
+    /* A state (error, muted, ...) replaces the colour, foreground included */
+    &[data-colored]:not([data-state]) {
+      --node-bg: var(--node-color);
+      --node-border: color-mix(in lab, var(--node-color), black 20%);
+      --node-fg: var(--graph-node-colored-fg);
+    }
+
     &[data-state='success'] {
       --node-bg: var(--graph-success-bg);
       --node-border: var(--graph-success-border);
@@ -289,6 +299,14 @@
       --node-bg: transparent;
       --node-border: var(--graph-muted-border);
       --node-fg: var(--graph-muted-fg);
+    }
+  }
+
+  [data-node][data-selected] {
+    box-shadow: 0 0 0 2px var(--graph-node-selected-ring);
+
+    &[data-colored]:not([data-state]) {
+      --node-bg: color-mix(in lab, var(--node-color), black 22%);
     }
   }
 
@@ -329,7 +347,7 @@
 
   /* Search: matches get a ring, the rest fade out; edges stay only between two matches */
   [data-searching] {
-    & [data-node][data-match] {
+    & [data-node][data-match]:not([data-selected]) {
       box-shadow: 0 0 0 2px var(--graph-node-match-ring);
     }
 

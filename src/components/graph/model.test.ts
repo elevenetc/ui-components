@@ -152,3 +152,37 @@ describe('applyGraphData', () => {
     );
   });
 });
+
+describe('node colour and selection', () => {
+  const spec: GraphSpec = {
+    groups: [
+      { id: 'g', col: 0, row: 0, color: '#123456', nodes: ['plain', { id: 'own', color: 'red' }] },
+      { id: 'h', col: 1, row: 0, nodes: ['none'] },
+    ],
+  };
+
+  it('takes the node colour over the group colour', () => {
+    const placed = nodes(layoutGraph(spec));
+    expect(placed.plain!.color).toBe('#123456');
+    expect(placed.own!.color).toBe('red');
+    expect(placed.none!.color).toBeUndefined();
+  });
+
+  it('marks selected nodes from data', () => {
+    const placed = nodes(applyGraphData(layoutGraph(spec), { nodes: { plain: { selected: true } } }));
+    expect(placed.plain!.selected).toBe(true);
+    expect(placed.own!.selected).toBe(false);
+  });
+
+  it('throws on colours that are blank or could leak out of the inline style', () => {
+    expect(() => layoutGraph({ groups: [{ id: 'g', col: 0, row: 0, color: ' ', nodes: [] }] })).toThrow(
+      'Group #0 "g": color must be a CSS colour string'
+    );
+    expect(() => layoutGraph({ groups: [{ id: 'g', col: 0, row: 0, nodes: [{ id: 'a', color: 'red; top: 0' }] }] })).toThrow(
+      '"a": color must be a CSS colour string'
+    );
+    expect(() => applyGraphData(layoutGraph(spec), { nodes: { plain: { selected: 'yes' as never } } })).toThrow(
+      'Data node "plain": selected must be a boolean'
+    );
+  });
+});

@@ -9,7 +9,6 @@ export interface FlowEvent {
   node: string;
   start: number;
   end: number;
-  error?: boolean;
   metadata?: Record<string, string>;
 }
 
@@ -38,8 +37,11 @@ function nodeEntries(spec: GraphSpec): { id: string; label: string; group: strin
   );
 }
 
-/** One track per graph group (in spec order), holding that group's events sorted by start. Groups without events are skipped. */
-export function flowTimeline(spec: GraphSpec, events: readonly FlowEvent[], colors: Readonly<Record<string, string>> = {}): FlowTimeline {
+/**
+ * One track per graph group (in spec order), holding that group's events sorted by start, in the group's colour.
+ * Groups without events are skipped.
+ */
+export function flowTimeline(spec: GraphSpec, events: readonly FlowEvent[]): FlowTimeline {
   const nodes = new Map(nodeEntries(spec).map((entry) => [entry.id, entry]));
   for (const event of events) {
     if (!nodes.has(event.node)) throw new RangeError(`flow event: unknown node "${event.node}"`);
@@ -51,7 +53,7 @@ export function flowTimeline(spec: GraphSpec, events: readonly FlowEvent[], colo
     if (groupEvents.length === 0) continue;
     tracks.push({
       subtitle: group.title ?? group.id,
-      color: colors[group.id],
+      color: group.color,
       nodes: groupEvents.map((event) => ({
         name: nodes.get(event.node)!.label,
         start: event.start,
@@ -72,22 +74,19 @@ function happened(event: FlowEvent, time: number | null): boolean {
   return time === null || event.start <= time;
 }
 
+// No state, so every event keeps its group colour, like the timeline track
 function nodeData(event: FlowEvent, focus: FlowFocus, origin: number): GraphNodeData {
   const running = focus.time !== null && focus.time < event.end;
-  const state =
-    event.node === focus.selected
-      ? 'info'
-      : event.error
-        ? 'error'
-        : running
-          ? 'warning'
-          : 'success';
   const span = `${formatDuration(event.start - origin)} – ${formatDuration(event.end - origin)}`;
-  return { state, tooltip: `${event.node}: ${span}${running ? ' (running)' : ''}` };
+  return {
+    selected: event.node === focus.selected,
+    tooltip: `${event.node}: ${span}${running ? ' (running)' : ''}`,
+  };
 }
 
 /**
- * Graph overlay for a run seen through the timeline focus. Nodes that happened are coloured, the rest are dimmed;
+ * Graph overlay for a run seen through the timeline focus. Nodes that happened keep their group colour (the
+ * timeline selection gets a ring), the rest are dimmed;
  * an edge between two events that happened is labelled with the wait between them (source end → target start).
  */
 export function flowGraphData(spec: GraphSpec, events: readonly FlowEvent[], focus: FlowFocus = NO_FOCUS): GraphData {
@@ -99,10 +98,7 @@ export function flowGraphData(spec: GraphSpec, events: readonly FlowEvent[], foc
     const from = visible.get(edge.from);
     const to = visible.get(edge.to);
     if (!from || !to) continue;
-    edges[edge.id ?? `${edge.from}->${edge.to}`] = {
-      state: to.error ? 'error' : 'success',
-      label: `wait ${formatDuration(Math.max(0, to.start - from.end))}`,
-    };
+    edges[edge.id ?? `${edge.from}->${edge.to}`] = { label: `wait ${formatDuration(Math.max(0, to.start - from.end))}` };
   }
   return { missing: 'dim', nodes, edges };
 }
