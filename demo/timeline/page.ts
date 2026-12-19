@@ -11,10 +11,12 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   const timeline = document.createElement('timeline-view');
 
   heading.textContent = demoCase.title;
+  heading.slot = 'title';
   meta.className = 'meta';
   if (demoCase.hostStyle) timeline.setAttribute('style', demoCase.hostStyle);
   selection.className = 'meta';
-  section.append(heading, timeline, meta, selection);
+  timeline.append(heading);
+  section.append(timeline, meta, selection);
   // Formatted with the case's own formatter, so epoch cases show clock time
   const showSelection = (): void => {
     const time = timeline.selectedTime;

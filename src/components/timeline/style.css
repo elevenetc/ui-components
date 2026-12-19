@@ -22,6 +22,14 @@
     --timeline-cursor-hit-slop: 4px;
     --timeline-cursor-hover: light-dark(#6b7280, #9aa3ae);
     --timeline-cursor-pinned: light-dark(#e03131, #ff6b6b);
+    /* Panel holding the title, zoom controls, tracks and ruler */
+    --timeline-panel-bg: light-dark(#f8f9fb, #2a2f36);
+    --timeline-panel-border: var(--timeline-track-border);
+    --timeline-panel-padding: 10px;
+    --timeline-panel-radius: 10px;
+    --timeline-title-font: 600 14px/1.2 system-ui, sans-serif;
+    --timeline-title-fg: light-dark(#1f2329, #e6e9ee);
+    --timeline-control-size: 24px;
 
     display: block;
     color-scheme: light dark;
@@ -30,15 +38,36 @@
 
   [data-root] {
     display: flex;
-    align-items: flex-start;
-    gap: 6px;
+    flex-direction: column;
+    gap: 8px;
+    padding: var(--timeline-panel-padding);
+    border: 1px solid var(--timeline-panel-border);
+    border-radius: var(--timeline-panel-radius);
+    background: var(--timeline-panel-bg);
+  }
+
+  [data-header] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  [data-title] {
+    flex: 1;
+    min-width: 0;
+    font: var(--timeline-title-font);
+    /* Slotted content inherits from here (flat tree), not from the page */
+    color: var(--timeline-title-fg);
+  }
+
+  ::slotted(*) {
+    margin: 0;
   }
 
   /* Bar + ruler, each in its own scroller with synced scrollLeft; the zoom controls stay put */
   [data-scroll] {
     --zoom: 1;
     position: relative;
-    flex: 1;
     min-width: 0;
   }
 
@@ -88,15 +117,10 @@
     overflow: clip;
   }
 
-  /* Same frame as the track: equal height, border and concentric radius */
   [data-controls] {
     flex: none;
     display: flex;
-    gap: var(--timeline-gap);
-    padding: var(--timeline-padding);
-    border: 1px solid var(--timeline-track-border);
-    border-radius: calc(var(--timeline-node-radius) + var(--timeline-padding) + 1px);
-    background: var(--timeline-track-bg);
+    gap: 2px;
   }
 
   [data-zoom] {
@@ -104,8 +128,8 @@
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    width: var(--timeline-height);
-    height: var(--timeline-height);
+    width: var(--timeline-control-size);
+    height: var(--timeline-control-size);
     border-radius: var(--timeline-node-radius);
     color: var(--timeline-ruler-fg);
     font: 16px/1 system-ui, sans-serif;

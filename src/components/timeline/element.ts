@@ -27,18 +27,20 @@ export interface TimeSelectEventDetail {
 
 const TICK_SPACING_PX = 8;
 
-
 // Static shell: rendered once, so controls keep focus and scroll position survives data updates
 const SHELL_HTML =
   `<div data-root>` +
+  `<div data-header>` +
+  `<div data-title><slot name="title"></slot></div>` +
+  `<div data-controls role="group" aria-label="Zoom">` +
+  `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
+  `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
+  `</div>` +
+  `</div>` +
   `<div data-scroll>` +
   `<div data-bars></div>` +
   `<div data-ruler-viewport><div data-ruler-content></div></div>` +
   `<div data-cursor-layer aria-hidden="true"><div data-cursor-content><div data-cursor></div></div></div>` +
-  `</div>` +
-  `<div data-controls role="group" aria-label="Zoom">` +
-  `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
-  `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
   `</div>` +
   `</div>`;
 

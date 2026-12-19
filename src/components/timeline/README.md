@@ -36,6 +36,14 @@ A vertical line across all bars and the ruler. Only the ruler reacts to the poin
 | Move   | A click on another time on the ruler moves the pin there                    |
 | Release | A click on the pinned line itself (anywhere along it) releases it: it follows the pointer again |
 
+### Title
+
+Put the title in the `title` slot; it shares the header row with the zoom controls:
+
+```html
+<timeline-view><h2 slot="title">CI pipeline</h2></timeline-view>
+```
+
 Invalid input (end before start, non-finite values) throws, and the previous state is kept.
 
 ## Theming
@@ -45,6 +53,8 @@ Set these CSS variables on the host:
 - `--timeline-node-bg`, `--timeline-node-fg`, `--timeline-node-radius`
 - `--timeline-track-bg`, `--timeline-track-border`
 - `--timeline-ruler-height`, `--timeline-ruler-fg`, `--timeline-ruler-line`, `--timeline-font`, `--timeline-ruler-font`
+- `--timeline-panel-bg`, `--timeline-panel-border`, `--timeline-panel-padding`, `--timeline-panel-radius`,
+  `--timeline-title-font`, `--timeline-title-fg`, `--timeline-control-size`
 - `--timeline-cursor-width`, `--timeline-cursor-hover`, `--timeline-cursor-pinned`, `--timeline-cursor-hit-slop`
   (clickable width on each side of the pinned line)
 
