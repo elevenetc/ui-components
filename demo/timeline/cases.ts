@@ -9,6 +9,8 @@ export interface DemoCase {
   /** Inline style applied to the host, e.g. theme variable overrides. */
   hostStyle?: string;
   formatTick?: TickFormatter;
+  /** Pinned time cursor on load (absolute time). */
+  selectedTime?: number;
 }
 
 const formatUtcClock: TickFormatter = (_offset, value) => new Date(value).toISOString().slice(11, 16);
@@ -71,6 +73,15 @@ export const demoCases: DemoCase[] = [
           { name: 'production', start: 330, end: 382 },
         ],
       },
+    ],
+  },
+  {
+    title: 'Time cursor: pinned on load',
+    note: 'selectedTime = 130. Click another time on the ruler to move it; click the red line itself to release it.',
+    selectedTime: 130,
+    tracks: [
+      { label: 'build', nodes: [{ name: 'compile', start: 0, end: 95 }, { name: 'package', start: 95, end: 120 }] },
+      { label: 'test', nodes: [{ name: 'unit', start: 96, end: 160 }, { name: 'integration', start: 165, end: 260 }] },
     ],
   },
   {

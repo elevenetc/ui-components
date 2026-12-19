@@ -18,6 +18,10 @@
     --timeline-ruler-font: 11px/1 system-ui, sans-serif;
     --timeline-ruler-fg: light-dark(#6b7280, #9aa3ae);
     --timeline-ruler-line: light-dark(#b8bec7, #4a525c);
+    --timeline-cursor-width: 1px;
+    --timeline-cursor-hit-slop: 4px;
+    --timeline-cursor-hover: light-dark(#6b7280, #9aa3ae);
+    --timeline-cursor-pinned: light-dark(#e03131, #ff6b6b);
 
     display: block;
     color-scheme: light dark;
@@ -33,6 +37,7 @@
   /* Bar + ruler, each in its own scroller with synced scrollLeft; the zoom controls stay put */
   [data-scroll] {
     --zoom: 1;
+    position: relative;
     flex: 1;
     min-width: 0;
   }
@@ -52,12 +57,12 @@
     background: var(--timeline-track-bg);
   }
 
-  /* Inset by the frame padding, with the node radius: nodes cut off by scrolling still end in rounded corners */
-  [data-bar-viewport] {
+  /* No visible scrollbars: a classic one under the ruler would cover the time cursor's hover/click area.
+     Scrolled via trackpad, horizontal wheel or Shift+wheel (handled on the whole component). */
+  [data-bar-viewport],
+  [data-ruler-viewport] {
     overflow-x: auto;
     overflow-y: hidden;
-    border-radius: var(--timeline-node-radius);
-    /* Scrolled via trackpad/wheel or the ruler's scrollbar below */
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
@@ -65,11 +70,14 @@
     }
   }
 
+  /* Inset by the frame padding, with the node radius: nodes cut off by scrolling still end in rounded corners */
+  [data-bar-viewport] {
+    border-radius: var(--timeline-node-radius);
+  }
+
   /* Same inset as the bar viewport (frame border + padding), so client and scroll widths match exactly */
   [data-ruler-viewport] {
     margin-inline: calc(1px + var(--timeline-padding));
-    overflow-x: auto;
-    overflow-y: hidden;
   }
 
   /* Positions are percentages of these boxes, so zoom is just a wider box.
@@ -186,6 +194,59 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Same inset as the viewports, so the cursor content lines up with the bar and ruler content */
+  [data-cursor-layer] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(1px + var(--timeline-padding));
+    overflow: clip;
+    pointer-events: none;
+    visibility: hidden;
+
+    &[data-state] {
+      visibility: visible;
+    }
+  }
+
+  [data-cursor-content] {
+    position: relative;
+    width: calc(100% * var(--zoom));
+    height: 100%;
+    transform: translateX(calc(var(--scroll-left, 0) * -1px));
+  }
+
+  /* Centred on the time; clamped so the line at either end stays inside the content */
+  [data-cursor] {
+    position: absolute;
+    inset-block: 0;
+    left: clamp(
+      0px,
+      calc(var(--at, 0) / var(--span, 1) * 100% - var(--timeline-cursor-width) / 2),
+      calc(100% - var(--timeline-cursor-width))
+    );
+    width: var(--timeline-cursor-width);
+    background: var(--timeline-cursor-hover);
+  }
+
+  [data-state='pinned'] [data-cursor] {
+    background: var(--timeline-cursor-pinned);
+    /* Clickable to release; the layer itself stays transparent to the pointer */
+    pointer-events: auto;
+    cursor: pointer;
+
+    /* A 1px line is too thin to hit: widen the hit area without widening the line */
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--timeline-cursor-hit-slop));
+    }
+  }
+
+  [data-ruler-content] {
+    cursor: crosshair;
   }
 
   [data-ruler] {

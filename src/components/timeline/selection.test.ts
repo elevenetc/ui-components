@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { hoverSelection, NO_SELECTION, offsetAtPointer, pinSelection, releaseSelection } from './selection.ts';
+
+describe('hoverSelection', () => {
+  it('follows the pointer while free', () => {
+    expect(hoverSelection(NO_SELECTION, 5)).toEqual({ pinned: false, at: 5 });
+  });
+
+  it('hides when the pointer leaves', () => {
+    expect(hoverSelection({ pinned: false, at: 5 }, null)).toEqual(NO_SELECTION);
+  });
+
+  it('ignores the pointer while pinned', () => {
+    const pinned = { pinned: true, at: 3 } as const;
+    expect(hoverSelection(pinned, 8)).toBe(pinned);
+    expect(hoverSelection(pinned, null)).toBe(pinned);
+  });
+});
+
+describe('pinSelection', () => {
+  it('pins at the click, whether free or already pinned elsewhere', () => {
+    expect(pinSelection(4)).toEqual({ pinned: true, at: 4 });
+  });
+});
+
+describe('releaseSelection', () => {
+  it('follows the pointer again from the click', () => {
+    expect(releaseSelection(9)).toEqual({ pinned: false, at: 9 });
+  });
+
+  it('hides when released off the ruler', () => {
+    expect(releaseSelection(null)).toEqual(NO_SELECTION);
+  });
+
+  it('a released cursor follows hover again', () => {
+    expect(hoverSelection(releaseSelection(9), 3)).toEqual({ pinned: false, at: 3 });
+  });
+});
+
+describe('offsetAtPointer', () => {
+  it('maps linearly over the content box', () => {
+    expect(offsetAtPointer(150, 100, 200, 40)).toBe(10);
+  });
+
+  it('clamps outside the content box', () => {
+    expect(offsetAtPointer(50, 100, 200, 40)).toBe(0);
+    expect(offsetAtPointer(500, 100, 200, 40)).toBe(40);
+  });
+
+  it('works for a scrolled content box (left is negative)', () => {
+    expect(offsetAtPointer(0, -1000, 2000, 100)).toBe(50);
+  });
+
+  it('returns 0 before layout', () => {
+    expect(offsetAtPointer(10, 0, 0, 40)).toBe(0);
+  });
+});

@@ -7,10 +7,23 @@ import { HIDDEN, joinAttribute, resolveCollisions, resolveTickCollisions } from 
 import { formatDuration, type TickFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
 import { renderTimelineHtml } from './render.ts';
+import {
+  hoverSelection,
+  NO_SELECTION,
+  offsetAtPointer,
+  pinSelection,
+  releaseSelection,
+  type TimeSelection,
+} from './selection.ts';
 import { anchoredScroll, clampZoom } from '../../shared/zoom.ts';
 import { maxZoomFor, ZOOM_STEP } from './zoom.ts';
 
 export const TIMELINE_TAG_NAME = 'timeline-view';
+
+export interface TimeSelectEventDetail {
+  /** Absolute pinned time, or `null` when the cursor was released. */
+  time: number | null;
+}
 
 const TICK_SPACING_PX = 8;
 
@@ -21,6 +34,7 @@ const SHELL_HTML =
   `<div data-scroll>` +
   `<div data-bars></div>` +
   `<div data-ruler-viewport><div data-ruler-content></div></div>` +
+  `<div data-cursor-layer aria-hidden="true"><div data-cursor-content><div data-cursor></div></div></div>` +
   `</div>` +
   `<div data-controls role="group" aria-label="Zoom">` +
   `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
@@ -32,13 +46,20 @@ export class TimelineElement extends HTMLElement {
   #tracks: readonly TimelineTrack[] = [{ nodes: [] }];
   #formatTick: TickFormatter = formatDuration;
   #zoom = 1;
+  #origin = 0;
+  #span = 1;
+  #selection: TimeSelection = NO_SELECTION;
+  /** Last pointer x over the ruler (viewport px), `null` while the pointer is outside it. */
+  #pointerX: number | null = null;
   readonly #root: ShadowRoot;
   readonly #scroll: HTMLElement;
   /** One fixed rounded frame per track, each with an inset scroller whose rounded corners clip cut-off nodes. */
   readonly #bars: HTMLElement;
-  /** Shared by all tracks; the primary scroller and the only one with a visible scrollbar. */
+  /** Shared by all tracks; the primary scroller. */
   readonly #rulerViewport: HTMLElement;
   readonly #rulerContent: HTMLElement;
+  /** Spans all bars and the ruler; moved by the shared scroll offset, so the cursor scrolls with the content. */
+  readonly #cursorLayer: HTMLElement;
   readonly #scrollSync = createScrollSync();
   readonly #zoomOutButton: HTMLButtonElement;
   readonly #zoomInButton: HTMLButtonElement;
@@ -55,6 +76,7 @@ export class TimelineElement extends HTMLElement {
     this.#bars = this.#root.querySelector('[data-bars]')!;
     this.#rulerViewport = this.#root.querySelector('[data-ruler-viewport]')!;
     this.#rulerContent = this.#root.querySelector('[data-ruler-content]')!;
+    this.#cursorLayer = this.#root.querySelector('[data-cursor-layer]')!;
     this.#zoomOutButton = this.#root.querySelector('[data-zoom="out"]')!;
     this.#zoomInButton = this.#root.querySelector('[data-zoom="in"]')!;
     this.#zoomOutButton.addEventListener('click', () => this.zoomOut());
@@ -63,12 +85,23 @@ export class TimelineElement extends HTMLElement {
     this.#root.querySelector('[data-root]')!.addEventListener('wheel', (event) => this.#onWheel(event as WheelEvent), {
       passive: false,
     });
+    // Only the ruler drives the cursor: the bars stay free for node interactions
+    this.#rulerContent.addEventListener('pointermove', (event) => this.#onPointerMove(event.clientX));
+    this.#rulerContent.addEventListener('pointerleave', () => this.#onPointerLeave());
+    this.#rulerContent.addEventListener('click', (event) => this.#onRulerClick(event.clientX));
+    // Only a pinned cursor takes pointer events (see style.css), and it sits above the ruler, so a click on it never
+    // reaches the ruler
+    this.#root
+      .querySelector<HTMLElement>('[data-cursor]')!
+      .addEventListener('click', (event) => this.#onCursorClick(event.clientX, event.clientY));
+    // The ruler viewport always ends at the shared scroll position, whichever scroller started the scroll
+    this.#rulerViewport.addEventListener('scroll', () => this.#onScroll(), { passive: true });
     this.#render(this.#tracks, this.#formatTick);
     this.#updateZoomButtons();
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTick', 'zoom']);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTick', 'zoom', 'selectedTime']);
     this.#resizeObserver.observe(this);
   }
 
@@ -116,6 +149,18 @@ export class TimelineElement extends HTMLElement {
     this.#applyZoom(zoom);
   }
 
+  /** Absolute pinned time, or `null` when the cursor follows the pointer. Setting a number pins the cursor there. */
+  get selectedTime(): number | null {
+    return this.#selection.pinned ? this.#selection.at : null;
+  }
+
+  set selectedTime(time: number | null) {
+    if (time !== null && !Number.isFinite(time)) {
+      throw new RangeError(`selectedTime must be a finite number or null, got ${time}`);
+    }
+    this.#setSelection(time === null ? NO_SELECTION : { pinned: true, at: time });
+  }
+
   zoomIn(): void {
     this.#applyZoom(this.#zoom * ZOOM_STEP);
   }
@@ -125,7 +170,8 @@ export class TimelineElement extends HTMLElement {
   }
 
   #render(tracks: readonly TimelineTrack[], formatTick: TickFormatter): void {
-    const { bars, ruler } = renderTimelineHtml(composeTimeline(tracks), formatTick);
+    const layout = composeTimeline(tracks);
+    const { bars, ruler } = renderTimelineHtml(layout, formatTick);
     // The ruler viewport survives re-renders, so it carries the scroll position over to the new bars
     const scrollLeft = this.#rulerViewport.scrollLeft;
     this.#bars.innerHTML = bars;
@@ -135,7 +181,71 @@ export class TimelineElement extends HTMLElement {
       ...this.#bars.querySelectorAll<HTMLElement>('[data-bar-viewport]'),
     ]);
     if (scrollLeft > 0) this.#scrollSync.scrollTo(scrollLeft);
+    this.#origin = layout.origin;
+    this.#span = layout.span;
+    this.#cursorLayer.style.setProperty('--span', String(layout.span));
+    this.#paintSelection();
     this.#scheduleCollisions();
+  }
+
+  #timeAtPointer(clientX: number): number {
+    const rect = this.#rulerContent.getBoundingClientRect();
+    return this.#origin + offsetAtPointer(clientX, rect.left, rect.width, this.#span);
+  }
+
+  #onPointerMove(clientX: number): void {
+    this.#pointerX = clientX;
+    this.#setSelection(hoverSelection(this.#selection, this.#timeAtPointer(clientX)));
+  }
+
+  #onPointerLeave(): void {
+    this.#pointerX = null;
+    this.#setSelection(hoverSelection(this.#selection, null));
+  }
+
+  #onRulerClick(clientX: number): void {
+    this.#setSelection(pinSelection(this.#timeAtPointer(clientX)));
+    this.#dispatchTimeSelect();
+  }
+
+  #onCursorClick(clientX: number, clientY: number): void {
+    // The pinned line also crosses the bars: released there, it has no ruler pointer to follow, so it hides
+    const ruler = this.#rulerContent.getBoundingClientRect();
+    const overRuler = clientY >= ruler.top && clientY < ruler.bottom;
+    this.#setSelection(releaseSelection(overRuler ? this.#timeAtPointer(clientX) : null));
+    this.#dispatchTimeSelect();
+  }
+
+  #dispatchTimeSelect(): void {
+    this.dispatchEvent(
+      new CustomEvent<TimeSelectEventDetail>('timeselect', {
+        detail: { time: this.selectedTime },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  #onScroll(): void {
+    this.#cursorLayer.style.setProperty('--scroll-left', String(this.#rulerViewport.scrollLeft));
+    // Wheel over the ruler moves the content under a still pointer: keep the free cursor under the pointer
+    if (this.#pointerX !== null) this.#onPointerMove(this.#pointerX);
+  }
+
+  #setSelection(selection: TimeSelection): void {
+    this.#selection = selection;
+    this.#paintSelection();
+  }
+
+  #paintSelection(): void {
+    const { pinned, at } = this.#selection;
+    if (at === null) {
+      this.#cursorLayer.removeAttribute('data-state');
+      return;
+    }
+    this.#cursorLayer.setAttribute('data-state', pinned ? 'pinned' : 'hover');
+    // Offset from the origin: CSS never sees large absolute values (e.g. epoch ms)
+    this.#cursorLayer.style.setProperty('--at', String(at - this.#origin));
   }
 
   /**
@@ -228,5 +338,9 @@ export function defineTimelineElement(tagName: string = TIMELINE_TAG_NAME): void
 declare global {
   interface HTMLElementTagNameMap {
     [TIMELINE_TAG_NAME]: TimelineElement;
+  }
+
+  interface HTMLElementEventMap {
+    timeselect: CustomEvent<TimeSelectEventDetail>;
   }
 }
