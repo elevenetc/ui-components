@@ -18,7 +18,7 @@ document.body.append(timeline);
 
 | Member                       | Description                                                                              |
 |------------------------------|------------------------------------------------------------------------------------------|
-| `tracks`                     | `{ label?, nodes: { name, start, end }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll |
+| `tracks`                     | `{ label?, subtitle?, nodes: { name, start, end }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar; `label` is the accessible name (defaults to `subtitle`) |
 | `nodes`                      | Shorthand for a single track                                                             |
 | `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
@@ -79,6 +79,7 @@ Set these CSS variables on the host:
 - `--timeline-ruler-height`, `--timeline-ruler-fg`, `--timeline-ruler-line`, `--timeline-font`, `--timeline-ruler-font`
 - `--timeline-panel-bg`, `--timeline-panel-border`, `--timeline-panel-padding`, `--timeline-panel-radius`,
   `--timeline-title-font`, `--timeline-title-fg`, `--timeline-control-size`
+- `--timeline-subtitle-font`, `--timeline-subtitle-fg`, `--timeline-subtitle-gap` (between subtitle and its bar)
 - `--timeline-cursor-width`, `--timeline-cursor-hover`, `--timeline-cursor-pinned`, `--timeline-cursor-hit-slop`
   (clickable width on each side of the pinned line)
 

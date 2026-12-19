@@ -80,6 +80,31 @@ export const demoCases: DemoCase[] = [
     ],
   },
   {
+    title: 'Composite: track subtitles',
+    note: 'Optional subtitle above each bar; the third track has none. Long subtitles are truncated with an ellipsis.',
+    tracks: [
+      {
+        subtitle: 'VMs',
+        nodes: [
+          { name: 'Initialization', start: 0, end: 22 },
+          { name: 'Downloading', start: 25, end: 65 },
+        ],
+      },
+      {
+        subtitle: 'Memory',
+        nodes: [
+          { name: 'Initialization', start: 7, end: 29 },
+          { name: 'Downloading', start: 30, end: 65 },
+        ],
+      },
+      { nodes: [{ name: 'no subtitle', start: 10, end: 50 }] },
+      {
+        subtitle: 'A very long subtitle that keeps going and going so it cannot fit on one line of the panel '.repeat(4),
+        nodes: [{ name: 'tail', start: 40, end: 70 }],
+      },
+    ],
+  },
+  {
     title: 'Time cursor: pinned on load',
     note: 'selectedTime = 130. Click another time on the ruler to move it; click the red line itself to release it.',
     selectedTime: 130,

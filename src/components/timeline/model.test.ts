@@ -86,6 +86,25 @@ describe('composeTimeline: multiple tracks', () => {
     expect(bars).toContain('aria-label="test"');
   });
 
+  it('renders a subtitle above the bar only when set, named after it by default', () => {
+    const { bars } = renderTimelineHtml(
+      composeTimeline([
+        { subtitle: 'VMs <1>', nodes: [] },
+        { label: 'mem', subtitle: 'Memory', nodes: [] },
+        { nodes: [] },
+      ]),
+    );
+    expect(bars.match(/data-subtitle/g)).toHaveLength(2);
+    expect(bars).toContain('<div data-subtitle aria-hidden="true">VMs &lt;1&gt;</div><div data-bar-frame>');
+    expect(bars).toContain('aria-label="VMs &lt;1&gt;"');
+    expect(bars).toContain('aria-label="mem"');
+  });
+
+  it('carries subtitles into the layout', () => {
+    expect(composeTimeline([{ subtitle: 'VMs', nodes: [{ name: 'a', start: 0, end: 1 }] }]).tracks[0]?.subtitle).toBe('VMs');
+    expect(composeTimeline([{ subtitle: 'VMs', nodes: [] }]).tracks[0]?.subtitle).toBe('VMs');
+  });
+
   it('tags each lane with its track index', () => {
     const { bars } = renderTimelineHtml(composeTimeline(tracks));
     expect(bars.match(/data-track="\d"/g)).toEqual(['data-track="0"', 'data-track="1"', 'data-track="2"']);

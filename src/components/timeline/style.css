@@ -36,6 +36,10 @@
     --timeline-title-font: 600 14px/1.2 system-ui, sans-serif;
     --timeline-title-fg: light-dark(#1f2329, #e6e9ee);
     --timeline-control-size: 24px;
+    /* Per-track heading above its bar */
+    --timeline-subtitle-font: 500 12px/1.2 system-ui, sans-serif;
+    --timeline-subtitle-fg: light-dark(#4b5563, #b4bcc6);
+    --timeline-subtitle-gap: 4px;
 
     display: block;
     color-scheme: light dark;
@@ -81,6 +85,21 @@
     display: flex;
     flex-direction: column;
     gap: var(--timeline-track-gap);
+  }
+
+  [data-track-row] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--timeline-subtitle-gap);
+  }
+
+  /* Outside the scrollers: stays put on scroll and zoom */
+  [data-subtitle] {
+    font: var(--timeline-subtitle-font);
+    color: var(--timeline-subtitle-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* The track frame. It does not scroll, so its rounded corners stay put at any zoom. */

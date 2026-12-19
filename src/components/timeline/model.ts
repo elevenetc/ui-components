@@ -6,8 +6,10 @@ export interface TimelineNode {
 
 /** One bar of a composite timeline. */
 export interface TimelineTrack {
-  /** Accessible name of the bar. */
+  /** Accessible name of the bar. Defaults to `subtitle`. */
   label?: string;
+  /** Visible heading above the bar. */
+  subtitle?: string;
   nodes: readonly TimelineNode[];
 }
 
@@ -22,6 +24,7 @@ export interface TimelineItem {
 
 export interface TrackLayout {
   label?: string;
+  subtitle?: string;
   items: readonly TimelineItem[];
 }
 
@@ -39,13 +42,14 @@ export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayou
 
   const all = tracks.flatMap((track) => track.nodes);
   if (all.length === 0) {
-    return { origin: 0, span: 1, tracks: tracks.map(({ label }) => ({ label, items: [] })) };
+    return { origin: 0, span: 1, tracks: tracks.map(({ label, subtitle }) => ({ label, subtitle, items: [] })) };
   }
 
   const origin = all.reduce((acc, node) => Math.min(acc, node.start), Number.POSITIVE_INFINITY);
   const max = all.reduce((acc, node) => Math.max(acc, node.end), origin);
-  const trackLayouts = tracks.map(({ label, nodes }) => ({
+  const trackLayouts = tracks.map(({ label, subtitle, nodes }) => ({
     label,
+    subtitle,
     items: [...nodes]
       .map(({ name, start, end }, index) => ({ name, index, start: start - origin, end: end - origin }))
       .sort((a, b) => a.start - b.start || a.end - b.end),

@@ -3,7 +3,7 @@ import { formatDuration, type TimeFormatter } from './format.ts';
 import type { TimelineItem, TimelineLayout, TrackLayout } from './model.ts';
 
 export interface TimelineHtml {
-  /** One fixed frame + scroller per track, stacked. */
+  /** One row per track, stacked: optional subtitle, then a fixed frame + scroller. */
   bars: string;
   /** Empty ruler; its ticks depend on the rendered width (see `renderTicksHtml`). */
   ruler: string;
@@ -26,11 +26,18 @@ export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeForma
       `</li>`
     );
   };
-  const renderBar = ({ label, items }: TrackLayout, track: number): string =>
-    `<div data-bar-frame><div data-bar-viewport><div data-bar-content>` +
-    `<ol data-lane data-track="${track}" style="--span:${span}"${label === undefined ? '' : ` aria-label="${escapeHtml(label)}"`}>` +
-    `${items.map(renderItem).join('')}</ol>` +
-    `</div></div></div>`;
+  const renderBar = ({ label, subtitle, items }: TrackLayout, track: number): string => {
+    const name = label ?? subtitle;
+    return (
+      `<div data-track-row>` +
+      (subtitle === undefined ? '' : `<div data-subtitle aria-hidden="true">${escapeHtml(subtitle)}</div>`) +
+      `<div data-bar-frame><div data-bar-viewport><div data-bar-content>` +
+      `<ol data-lane data-track="${track}" style="--span:${span}"${name === undefined ? '' : ` aria-label="${escapeHtml(name)}"`}>` +
+      `${items.map(renderItem).join('')}</ol>` +
+      `</div></div></div>` +
+      `</div>`
+    );
+  };
 
   return {
     bars: tracks.map(renderBar).join(''),
