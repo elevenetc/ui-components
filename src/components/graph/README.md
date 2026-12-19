@@ -135,10 +135,10 @@ Set these CSS variables on the host:
 - States: `--graph-{success,info,warning,error}-{bg,border}`, `--graph-muted-fg`, `--graph-muted-border`
 - Edges: `--graph-edge`, `--graph-edge-width`, `--graph-edge-{success,error,muted}`, `--graph-edge-label-font`,
   `--graph-edge-label-fg`
-- Titles and badges: `--graph-title-font`, `--graph-title-fg`, `--graph-badge-size`, `--graph-badge-bg`,
+- Group titles (styled like timeline track subtitles) and badges: `--graph-title-font`, `--graph-title-fg`, `--graph-badge-size`, `--graph-badge-bg`,
   `--graph-badge-fg` (a badge `color` overrides `--graph-badge-bg`)
 - Header: `--graph-header-padding`, `--graph-heading-font`, `--graph-heading-fg` (slotted title)
-- Controls: `--graph-control-size`, `--graph-accent`
+- Controls: `--graph-control-size`, `--graph-control-fg` (zoom buttons, dropdown text, placeholder), `--graph-accent`
 - Search: `--graph-search-width`, `--graph-search-bg`, `--graph-search-fg`, `--graph-search-border`,
   `--graph-node-match-ring`, `--graph-dimmed-opacity`, `--graph-select-width` (Highlight dropdown)
 - Heat-map: `--graph-heatmap-cold`, `--graph-heatmap-mid`, `--graph-heatmap-hot`, `--graph-heatmap-match-ring`

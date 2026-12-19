@@ -3,14 +3,16 @@
 @layer base {
   :host {
     --graph-font: 12px/1.2 system-ui, sans-serif;
-    --graph-bg: light-dark(#f4f5f7, #181b20);
+    /* Same panel as the timeline, so the two read as one set side by side */
+    --graph-bg: light-dark(#f8f9fb, #2a2f36);
     --graph-border: light-dark(#d4d8de, #343a42);
-    --graph-radius: 8px;
+    --graph-radius: 10px;
     /* Viewport height. Unset: the diagram's natural (zoom 1) height, up to the max; zoom never resizes the viewport */
     --graph-max-height: 70vh;
 
-    --graph-node-bg: light-dark(#ffffff, #262b32);
-    --graph-node-fg: light-dark(#1f2329, #e6e9ed);
+    /* Inset on the panel like the timeline's track and search field */
+    --graph-node-bg: light-dark(#ffffff, #1f2329);
+    --graph-node-fg: light-dark(#1f2329, #e6e9ee);
     --graph-node-border: light-dark(#9aa3ae, #59626d);
     --graph-node-radius: 12px;
     /* Nodes with a `color` (group or node): filled like timeline nodes */
@@ -25,19 +27,20 @@
     --graph-warning-border: light-dark(#b7791f, #e0a43a);
     --graph-error-bg: light-dark(#f3a3a3, #5c2020);
     --graph-error-border: light-dark(#c92a2a, #ff6b6b);
-    --graph-muted-fg: light-dark(#a3a9b1, #5f6670);
-    --graph-muted-border: light-dark(#d9dce1, #353b43);
+    --graph-muted-fg: light-dark(#a3a9b1, #6b737d);
+    --graph-muted-border: light-dark(#d9dce1, #4a525c);
 
     --graph-edge: light-dark(#7d8590, #8b949e);
     --graph-edge-width: 1.5px;
     --graph-edge-success: light-dark(#5cb26f, #4caf6e);
     --graph-edge-error: light-dark(#c92a2a, #ff6b6b);
-    --graph-edge-muted: light-dark(#c4c9d0, #3d444d);
+    --graph-edge-muted: light-dark(#c4c9d0, #4a525c);
     --graph-edge-label-font: 9px/1 system-ui, sans-serif;
     --graph-edge-label-fg: light-dark(#4b5360, #a3abb5);
 
-    --graph-title-font: 600 15px/1.2 system-ui, sans-serif;
-    --graph-title-fg: light-dark(#1f2329, #e6e9ed);
+    /* Group titles match the timeline's track subtitles: a group is a track in the combined view */
+    --graph-title-font: 500 12px/1.2 system-ui, sans-serif;
+    --graph-title-fg: light-dark(#4b5563, #b4bcc6);
 
     --graph-badge-size: 18px;
     --graph-badge-bg: light-dark(#6b7280, #8b949e);
@@ -46,7 +49,9 @@
     /* Header row: title slot on the left, search and zoom controls on the right */
     --graph-header-padding: 10px;
     --graph-heading-font: 600 14px/1.2 system-ui, sans-serif;
-    --graph-heading-fg: var(--graph-title-fg);
+    --graph-heading-fg: light-dark(#1f2329, #e6e9ee);
+    /* Zoom buttons, dropdown text and placeholder: secondary, like the timeline's ruler text */
+    --graph-control-fg: light-dark(#6b7280, #9aa3ae);
     --graph-control-size: 24px;
     --graph-accent: light-dark(#4c7cf0, #3d6ad6);
 
@@ -114,7 +119,7 @@
     font: var(--graph-font);
 
     &::placeholder {
-      color: var(--graph-edge-label-fg);
+      color: var(--graph-control-fg);
     }
 
     &:focus-visible {
@@ -142,8 +147,8 @@
       right: 10px;
       width: 5px;
       height: 5px;
-      border-right: 1.5px solid var(--graph-edge-label-fg);
-      border-bottom: 1.5px solid var(--graph-edge-label-fg);
+      border-right: 1.5px solid var(--graph-control-fg);
+      border-bottom: 1.5px solid var(--graph-control-fg);
       transform: translateY(-70%) rotate(45deg);
       pointer-events: none;
     }
@@ -161,7 +166,7 @@
     border-radius: 4px;
     background: var(--graph-search-bg);
     /* Muted like the search placeholder: the mode is a secondary control */
-    color: var(--graph-edge-label-fg);
+    color: var(--graph-control-fg);
     font: var(--graph-font);
     cursor: pointer;
 
@@ -456,7 +461,7 @@
     height: var(--graph-control-size);
     padding-inline: 4px;
     border-radius: 4px;
-    color: var(--graph-edge-label-fg);
+    color: var(--graph-control-fg);
     font: 16px/1 system-ui, sans-serif;
     cursor: pointer;
 
