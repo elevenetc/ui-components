@@ -13,6 +13,8 @@ export interface TimelineTrack {
 
 export interface TimelineItem {
   name: string;
+  /** Position in the track's input `nodes` (items are sorted by time, so it can differ from the item's position). */
+  index: number;
   /** Offset from the earliest start of all tracks, so CSS never sees large absolute values (e.g. epoch ms). */
   start: number;
   end: number;
@@ -45,8 +47,8 @@ export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayou
   const trackLayouts = tracks.map(({ label, nodes }) => ({
     label,
     items: [...nodes]
-      .sort((a, b) => a.start - b.start || a.end - b.end)
-      .map(({ name, start, end }) => ({ name, start: start - origin, end: end - origin })),
+      .map(({ name, start, end }, index) => ({ name, index, start: start - origin, end: end - origin }))
+      .sort((a, b) => a.start - b.start || a.end - b.end),
   }));
 
   return {

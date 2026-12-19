@@ -8,6 +8,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   const heading = document.createElement('h2');
   const meta = document.createElement('p');
   const selection = document.createElement('p');
+  const nodeSelection = document.createElement('p');
   const timeline = document.createElement('timeline-view');
 
   heading.textContent = demoCase.title;
@@ -15,8 +16,9 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   meta.className = 'meta';
   if (demoCase.hostStyle) timeline.setAttribute('style', demoCase.hostStyle);
   selection.className = 'meta';
+  nodeSelection.className = 'meta';
   timeline.append(heading);
-  section.append(timeline, meta, selection);
+  section.append(timeline, meta, selection, nodeSelection);
   // Formatted with the case's own formatter, so epoch cases show clock time
   const showSelection = (): void => {
     const time = timeline.selectedTime;
@@ -26,6 +28,14 @@ function renderCase(demoCase: DemoCase): HTMLElement {
         : `Pinned: ${timeline.formatTime(time - composeTimeline(timeline.tracks).origin, time)}`;
   };
   timeline.addEventListener('timeselect', showSelection);
+  const showNodeSelection = (): void => {
+    const ref = timeline.selectedNode;
+    const node = ref && timeline.tracks[ref.track]?.nodes[ref.index];
+    nodeSelection.textContent = node
+      ? `Selected node: "${node.name}" (track ${ref.track}, index ${ref.index})`
+      : 'Node: hover to highlight, click to select';
+  };
+  timeline.addEventListener('nodeselect', showNodeSelection);
 
   const startedAt = performance.now();
   try {
@@ -34,7 +44,9 @@ function renderCase(demoCase: DemoCase): HTMLElement {
     if (demoCase.tracks) timeline.tracks = demoCase.tracks;
     else timeline.nodes = demoCase.nodes ?? [];
     if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;
+    if (demoCase.selectedNode) timeline.selectedNode = demoCase.selectedNode;
     showSelection();
+    showNodeSelection();
     const elapsed = (performance.now() - startedAt).toFixed(1);
     const count = timeline.tracks.reduce((sum, track) => sum + track.nodes.length, 0);
     const tracks = timeline.tracks.length > 1 ? `${timeline.tracks.length} tracks, ` : '';

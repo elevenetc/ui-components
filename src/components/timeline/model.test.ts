@@ -16,7 +16,7 @@ describe('composeTimeline: single track', () => {
     const layout = single(example);
     expect(layout.origin).toBe(0);
     expect(layout.span).toBe(20);
-    expect(layout.tracks[0]!.items).toEqual(example);
+    expect(layout.tracks[0]!.items).toEqual(example.map((node, index) => ({ ...node, index })));
   });
 
   it('sorts by start and normalizes large absolute values', () => {
@@ -28,8 +28,8 @@ describe('composeTimeline: single track', () => {
     expect(layout.origin).toBe(base);
     expect(layout.span).toBe(1000);
     expect(layout.tracks[0]!.items).toEqual([
-      { name: 'a', start: 0, end: 100 },
-      { name: 'b', start: 500, end: 1000 },
+      { name: 'a', index: 1, start: 0, end: 100 },
+      { name: 'b', index: 0, start: 500, end: 1000 },
     ]);
   });
 
@@ -64,8 +64,8 @@ describe('composeTimeline: multiple tracks', () => {
     expect(layout.origin).toBe(100);
     expect(layout.span).toBe(30);
     expect(layout.tracks).toEqual([
-      { label: 'build', items: [{ name: 'compile', start: 0, end: 10 }] },
-      { label: 'test', items: [{ name: 'unit', start: 5, end: 30 }] },
+      { label: 'build', items: [{ name: 'compile', index: 0, start: 0, end: 10 }] },
+      { label: 'test', items: [{ name: 'unit', index: 0, start: 5, end: 30 }] },
       { label: 'empty', items: [] },
     ]);
   });
@@ -85,6 +85,11 @@ describe('composeTimeline: multiple tracks', () => {
     expect(bars.match(/data-bar-frame/g)).toHaveLength(3);
     expect(bars).toContain('aria-label="test"');
   });
+
+  it('tags each lane with its track index', () => {
+    const { bars } = renderTimelineHtml(composeTimeline(tracks));
+    expect(bars.match(/data-track="\d"/g)).toEqual(['data-track="0"', 'data-track="1"', 'data-track="2"']);
+  });
 });
 
 describe('renderTimelineHtml', () => {
@@ -93,6 +98,16 @@ describe('renderTimelineHtml', () => {
     expect(html).toContain('style="--span:20"');
     expect(html).toContain('style="--start:12;--end:14"');
     expect(html.match(/data-timeline-node/g)).toHaveLength(4);
+  });
+
+  it('tags nodes with their input index, not their sorted position', () => {
+    const { bars: html } = renderTimelineHtml(
+      single([
+        { name: 'late', start: 5, end: 6 },
+        { name: 'early', start: 0, end: 1 },
+      ]),
+    );
+    expect(html.match(/data-index="\d"/g)).toEqual(['data-index="1"', 'data-index="0"']);
   });
 
   it('renders formatted node times with offset and absolute value', () => {

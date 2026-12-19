@@ -13,8 +13,10 @@ export {
   TIMELINE_TAG_NAME,
   TimelineElement,
   defineTimelineElement,
+  type NodeSelectEventDetail,
   type TimeSelectEventDetail,
 } from './element.ts';
+export { nodeInTracks, sameNode, toggleNode, type NodeRef } from './nodeSelection.ts';
 export {
   hoverSelection,
   NO_SELECTION,

@@ -25,6 +25,8 @@ document.body.append(timeline);
 | `zoom`, `zoomIn()`, `zoomOut()` | Content width multiplier (×2 steps, capped at 8M px content)                          |
 | `selectedTime`               | Absolute pinned time or `null`. Setting a number pins the time cursor there             |
 | `timeselect` event           | `detail: { time: number \| null }`. Fired when a click pins, moves or releases the cursor |
+| `selectedNode`               | `{ track, index }` (position in `tracks[track].nodes`) or `null`. Kept across data updates while the position exists |
+| `nodeselect` event           | `detail: { node: { track, index } \| null }`. Fired when a click selects or unselects a node |
 
 ### Times
 
@@ -46,6 +48,16 @@ A vertical line across all bars and the ruler. Only the ruler reacts to the poin
 | Move   | A click on another time on the ruler moves the pin there                    |
 | Release | A click on the pinned line itself (anywhere along it) releases it: it follows the pointer again |
 
+### Node selection
+
+| Action                     | Result                                  |
+|----------------------------|-----------------------------------------|
+| Hover a node               | Highlighted (`--timeline-node-hover-bg`) |
+| Click a node               | Selected; any other node is unselected  |
+| Click the selected node    | Unselected                              |
+
+`index` refers to the input order of `nodes`, not the time order. Nodes hidden by collisions can't be clicked; zoom in.
+
 ### Title
 
 Put the title in the `title` slot; it shares the header row with the zoom controls:
@@ -61,6 +73,8 @@ Invalid input (end before start, non-finite values) throws, and the previous sta
 Set these CSS variables on the host:
 - `--timeline-height`, `--timeline-padding`, `--timeline-gap`, `--timeline-track-gap`
 - `--timeline-node-bg`, `--timeline-node-fg`, `--timeline-node-radius`, `--timeline-node-time-font`, `--timeline-node-time-fg`
+- `--timeline-node-hover-bg`, `--timeline-node-selected-bg`, `--timeline-node-selected-ring`,
+  `--timeline-node-selected-ring-width`
 - `--timeline-track-bg`, `--timeline-track-border`
 - `--timeline-ruler-height`, `--timeline-ruler-fg`, `--timeline-ruler-line`, `--timeline-font`, `--timeline-ruler-font`
 - `--timeline-panel-bg`, `--timeline-panel-border`, `--timeline-panel-padding`, `--timeline-panel-radius`,
@@ -78,6 +92,7 @@ Set these CSS variables on the host:
 | `collisions.ts` | Pure decisions over measured rects: hide, merge, node times fit       |
 | `zoom.ts`       | Zoom limits and scroll anchoring                                      |
 | `selection.ts`  | Time cursor state transitions, pointer x → time                       |
+| `nodeSelection.ts` | Node selection toggle and validation                               |
 | `format.ts`     | Default time formatter                                                |
 | `element.ts`    | Custom element: shell, state, measuring, scroll sync, wheel           |
 | `style.css`     | All styling; geometry from CSS variables                              |

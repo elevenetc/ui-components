@@ -16,19 +16,19 @@ export interface TimelineHtml {
 export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeFormatter = formatDuration): TimelineHtml {
   const { origin, span, tracks } = layout;
   const format = (offset: number): string => escapeHtml(formatTime(offset, origin + offset));
-  const renderItem = ({ name, start, end }: TimelineItem): string => {
+  const renderItem = ({ name, index, start, end }: TimelineItem): string => {
     const label = escapeHtml(name);
     const [from, to] = [format(start), format(end)];
     return (
-      `<li data-timeline-node title="${label} (${from} – ${to})" style="--start:${start};--end:${end}">` +
+      `<li data-timeline-node data-index="${index}" title="${label} (${from} – ${to})" style="--start:${start};--end:${end}">` +
       `<span data-label>${label}</span>` +
       `<span data-times><span data-time="start">${from}</span><span data-time="end">${to}</span></span>` +
       `</li>`
     );
   };
-  const renderBar = ({ label, items }: TrackLayout): string =>
+  const renderBar = ({ label, items }: TrackLayout, track: number): string =>
     `<div data-bar-frame><div data-bar-viewport><div data-bar-content>` +
-    `<ol data-lane style="--span:${span}"${label === undefined ? '' : ` aria-label="${escapeHtml(label)}"`}>` +
+    `<ol data-lane data-track="${track}" style="--span:${span}"${label === undefined ? '' : ` aria-label="${escapeHtml(label)}"`}>` +
     `${items.map(renderItem).join('')}</ol>` +
     `</div></div></div>`;
 

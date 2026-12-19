@@ -6,6 +6,7 @@ import { horizontalWheelDelta } from '../../shared/wheel.ts';
 import { HIDDEN, joinAttribute, resolveCollisions, timesFit } from './collisions.ts';
 import { formatDuration, type TimeFormatter } from './format.ts';
 import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
+import { assertValidNodeRef, nodeInTracks, toggleNode, type NodeRef } from './nodeSelection.ts';
 import { renderTicksHtml, renderTimelineHtml } from './render.ts';
 import {
   hoverSelection,
@@ -24,6 +25,11 @@ export const TIMELINE_TAG_NAME = 'timeline-view';
 export interface TimeSelectEventDetail {
   /** Absolute pinned time, or `null` when the cursor was released. */
   time: number | null;
+}
+
+export interface NodeSelectEventDetail {
+  /** Selected node position in `tracks`, or `null` when it was unselected. */
+  node: NodeRef | null;
 }
 
 // Distance between ruler marks; room for a label such as 12:34:56 plus breathing space
@@ -56,6 +62,7 @@ export class TimelineElement extends HTMLElement {
   /** No nodes at all: the ruler stays blank instead of showing the fallback span. */
   #empty = true;
   #selection: TimeSelection = NO_SELECTION;
+  #selectedNode: NodeRef | null = null;
   /** Offsets covered by the rendered ticks; `null` forces a re-render. */
   #tickWindow: TickWindow | null = null;
   /** Last pointer x over the ruler (viewport px), `null` while the pointer is outside it. */
@@ -103,6 +110,7 @@ export class TimelineElement extends HTMLElement {
     this.#root
       .querySelector<HTMLElement>('[data-cursor]')!
       .addEventListener('click', (event) => this.#onCursorClick(event.clientX, event.clientY));
+    this.#bars.addEventListener('click', (event) => this.#onBarsClick(event.target));
     // The ruler viewport always ends at the shared scroll position, whichever scroller started the scroll
     this.#rulerViewport.addEventListener('scroll', () => this.#onScroll(), { passive: true });
     this.#render(this.#tracks, this.#formatTime);
@@ -110,7 +118,7 @@ export class TimelineElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime']);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode']);
     this.#resizeObserver.observe(this);
   }
 
@@ -129,6 +137,8 @@ export class TimelineElement extends HTMLElement {
     // Render first: invalid input throws and leaves the previous state intact
     this.#render(tracks, this.#formatTime);
     this.#tracks = tracks;
+    this.#selectedNode = nodeInTracks(this.#selectedNode, tracks);
+    this.#paintSelectedNode();
   }
 
   /** Shorthand for a single track. Reads the first track's nodes. */
@@ -185,6 +195,17 @@ export class TimelineElement extends HTMLElement {
     this.#setSelection(time === null ? NO_SELECTION : { pinned: true, at: time });
   }
 
+  /** Selected node position in `tracks`, or `null`. Kept across data updates while the position exists. */
+  get selectedNode(): NodeRef | null {
+    return this.#selectedNode;
+  }
+
+  set selectedNode(node: NodeRef | null) {
+    assertValidNodeRef(node, this.#tracks);
+    this.#selectedNode = node === null ? null : { track: node.track, index: node.index };
+    this.#paintSelectedNode();
+  }
+
   zoomIn(): void {
     this.#applyZoom(this.#zoom * ZOOM_STEP);
   }
@@ -211,6 +232,7 @@ export class TimelineElement extends HTMLElement {
     this.#tickWindow = null;
     this.#cursorLayer.style.setProperty('--span', String(layout.span));
     this.#paintSelection();
+    this.#paintSelectedNode();
     this.#scheduleCollisions();
   }
 
@@ -240,6 +262,32 @@ export class TimelineElement extends HTMLElement {
     const overRuler = clientY >= ruler.top && clientY < ruler.bottom;
     this.#setSelection(releaseSelection(overRuler ? this.#timeAtPointer(clientX) : null));
     this.#dispatchTimeSelect();
+  }
+
+  #onBarsClick(target: EventTarget | null): void {
+    const node = target instanceof Element ? target.closest<HTMLElement>('[data-timeline-node]') : null;
+    const lane = node?.closest<HTMLElement>('[data-lane]');
+    if (!node || !lane) return;
+    const clicked = { track: Number(lane.dataset.track), index: Number(node.dataset.index) };
+    this.#selectedNode = toggleNode(this.#selectedNode, clicked);
+    this.#paintSelectedNode();
+    this.dispatchEvent(
+      new CustomEvent<NodeSelectEventDetail>('nodeselect', {
+        detail: { node: this.#selectedNode },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  // Targeted lookups instead of a pass over every node: large timelines hold thousands of nodes
+  #paintSelectedNode(): void {
+    this.#bars.querySelector('[data-selected]')?.removeAttribute('data-selected');
+    const selected = this.#selectedNode;
+    if (selected === null) return;
+    this.#bars
+      .querySelector(`[data-track="${selected.track}"] > [data-index="${selected.index}"]`)
+      ?.setAttribute('data-selected', '');
   }
 
   #dispatchTimeSelect(): void {
@@ -404,5 +452,6 @@ declare global {
 
   interface HTMLElementEventMap {
     timeselect: CustomEvent<TimeSelectEventDetail>;
+    nodeselect: CustomEvent<NodeSelectEventDetail>;
   }
 }

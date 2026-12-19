@@ -1,4 +1,4 @@
-import type { TimeFormatter, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
+import type { NodeRef, TimeFormatter, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
 
 export interface DemoCase {
   title: string;
@@ -13,6 +13,8 @@ export interface DemoCase {
   timeUnit?: number;
   /** Pinned time cursor on load (absolute time). */
   selectedTime?: number;
+  /** Selected node on load. */
+  selectedNode?: NodeRef;
 }
 
 const formatUtcClock: TimeFormatter = (_offset, value) => new Date(value).toISOString().slice(11, 16);
@@ -84,6 +86,16 @@ export const demoCases: DemoCase[] = [
     tracks: [
       { label: 'build', nodes: [{ name: 'compile', start: 0, end: 95 }, { name: 'package', start: 95, end: 120 }] },
       { label: 'test', nodes: [{ name: 'unit', start: 96, end: 160 }, { name: 'integration', start: 165, end: 260 }] },
+    ],
+  },
+  {
+    title: 'Node selection: selected on load',
+    note: 'selectedNode = {track: 1, index: 1}. Hover highlights a node; click selects it; click the selected node to unselect.',
+    selectedNode: { track: 1, index: 1 },
+    tracks: [
+      { label: 'build', nodes: [{ name: 'compile', start: 0, end: 95 }, { name: 'package', start: 95, end: 120 }] },
+      // Unsorted on purpose: index refers to the input order, not the time order
+      { label: 'test', nodes: [{ name: 'integration', start: 165, end: 260 }, { name: 'unit', start: 96, end: 160 }] },
     ],
   },
   {

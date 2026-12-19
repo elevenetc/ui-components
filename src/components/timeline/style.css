@@ -11,6 +11,10 @@
     --timeline-track-border: light-dark(#d4d8de, #343a42);
     --timeline-node-bg: light-dark(#4c7cf0, #3d6ad6);
     --timeline-node-fg: light-dark(#ffffff, #f5f7fa);
+    --timeline-node-hover-bg: color-mix(in lab, var(--timeline-node-bg), white 18%);
+    --timeline-node-selected-bg: color-mix(in lab, var(--timeline-node-bg), black 22%);
+    --timeline-node-selected-ring: light-dark(#1f2329, #ffffff);
+    --timeline-node-selected-ring-width: 2px;
     --timeline-node-time-font: 10px/1 system-ui, sans-serif;
     --timeline-node-time-fg: color-mix(in srgb, var(--timeline-node-fg) 75%, transparent);
     --timeline-node-radius: 4px;
@@ -188,6 +192,23 @@
     background: var(--timeline-node-bg);
     color: var(--timeline-node-fg);
     container-type: inline-size;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--timeline-node-hover-bg);
+    }
+
+    /* Inset ring, not an outline: the bar viewport clips anything drawn outside the lane */
+    &[data-selected] {
+      background: var(--timeline-node-selected-bg);
+      box-shadow: inset 0 0 0 var(--timeline-node-selected-ring-width) var(--timeline-node-selected-ring);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-timeline-node] {
+      transition: background-color 120ms;
+    }
   }
 
   /* Overlapped by a wider neighbour at the current width */
