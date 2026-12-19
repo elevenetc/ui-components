@@ -12,6 +12,8 @@
     --timeline-node-bg: light-dark(#4c7cf0, #3d6ad6);
     --timeline-node-fg: light-dark(#ffffff, #f5f7fa);
     --timeline-node-radius: 4px;
+    /* Vertical distance between stacked tracks */
+    --timeline-track-gap: 4px;
     --timeline-ruler-height: 16px;
     --timeline-ruler-font: 11px/1 system-ui, sans-serif;
     --timeline-ruler-fg: light-dark(#6b7280, #9aa3ae);
@@ -33,6 +35,12 @@
     --zoom: 1;
     flex: 1;
     min-width: 0;
+  }
+
+  [data-bars] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--timeline-track-gap);
   }
 
   /* The track frame. It does not scroll, so its rounded corners stay put at any zoom. */

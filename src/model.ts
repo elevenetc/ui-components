@@ -4,11 +4,23 @@ export interface TimelineNode {
   end: number;
 }
 
+/** One bar of a composite timeline. */
+export interface TimelineTrack {
+  /** Accessible name of the bar. */
+  label?: string;
+  nodes: readonly TimelineNode[];
+}
+
 export interface TimelineItem {
   name: string;
-  /** Offset from the earliest start, so CSS never sees large absolute values (e.g. epoch ms). */
+  /** Offset from the earliest start of all tracks, so CSS never sees large absolute values (e.g. epoch ms). */
   start: number;
   end: number;
+}
+
+export interface TrackLayout {
+  label?: string;
+  items: readonly TimelineItem[];
 }
 
 /**
@@ -21,28 +33,39 @@ export interface TimelineTick {
 }
 
 export interface TimelineLayout {
-  /** Earliest start in the input's units; `origin + offset` is the absolute time. */
+  /** Earliest start across all tracks, in the input's units; `origin + offset` is the absolute time. */
   origin: number;
+  /** Shared by all tracks, so they line up on one time axis. */
   span: number;
-  items: readonly TimelineItem[];
+  tracks: readonly TrackLayout[];
+  /** One ruler for all tracks: every unique boundary of every track. */
   ticks: readonly TimelineTick[];
 }
 
-export function layoutTimeline(nodes: readonly TimelineNode[]): TimelineLayout {
-  nodes.forEach(assertValidNode);
-  if (nodes.length === 0) return { origin: 0, span: 1, items: [], ticks: [] };
+/** Arranges tracks on a shared time axis. A single timeline is a composite with one track. */
+export function composeTimeline(tracks: readonly TimelineTrack[]): TimelineLayout {
+  tracks.forEach((track, trackIndex) => track.nodes.forEach((node, index) => assertValidNode(node, trackIndex, index)));
 
-  const sorted = [...nodes].sort((a, b) => a.start - b.start || a.end - b.end);
-  const origin = sorted[0]!.start;
-  const max = sorted.reduce((acc, node) => Math.max(acc, node.end), origin);
-  const items = sorted.map(({ name, start, end }) => ({ name, start: start - origin, end: end - origin }));
+  const all = tracks.flatMap((track) => track.nodes);
+  if (all.length === 0) {
+    return { origin: 0, span: 1, tracks: tracks.map(({ label }) => ({ label, items: [] })), ticks: [] };
+  }
+
+  const origin = all.reduce((acc, node) => Math.min(acc, node.start), Number.POSITIVE_INFINITY);
+  const max = all.reduce((acc, node) => Math.max(acc, node.end), origin);
+  const trackLayouts = tracks.map(({ label, nodes }) => ({
+    label,
+    items: [...nodes]
+      .sort((a, b) => a.start - b.start || a.end - b.end)
+      .map(({ name, start, end }) => ({ name, start: start - origin, end: end - origin })),
+  }));
 
   return {
     origin,
     // A zero span would divide by zero in CSS calc()
     span: max - origin || 1,
-    items,
-    ticks: buildTicks(items),
+    tracks: trackLayouts,
+    ticks: buildTicks(trackLayouts.flatMap((track) => track.items)),
   };
 }
 
@@ -58,14 +81,15 @@ function buildTicks(items: readonly TimelineItem[]): TimelineTick[] {
   }));
 }
 
-function assertValidNode(node: TimelineNode, index: number): void {
+function assertValidNode(node: TimelineNode, trackIndex: number, index: number): void {
+  const where = `Track #${trackIndex}, node #${index}`;
   if (typeof node.name !== 'string') {
-    throw new TypeError(`Timeline node #${index}: name must be a string`);
+    throw new TypeError(`${where}: name must be a string`);
   }
   if (!Number.isFinite(node.start) || !Number.isFinite(node.end)) {
-    throw new RangeError(`Timeline node #${index} "${node.name}": start and end must be finite numbers`);
+    throw new RangeError(`${where} "${node.name}": start and end must be finite numbers`);
   }
   if (node.end < node.start) {
-    throw new RangeError(`Timeline node #${index} "${node.name}": end (${node.end}) is before start (${node.start})`);
+    throw new RangeError(`${where} "${node.name}": end (${node.end}) is before start (${node.start})`);
   }
 }

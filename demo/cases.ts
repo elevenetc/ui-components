@@ -1,9 +1,11 @@
-import type { TickFormatter, TimelineNode } from '../src/index.ts';
+import type { TickFormatter, TimelineNode, TimelineTrack } from '../src/index.ts';
 
 export interface DemoCase {
   title: string;
   note?: string;
-  nodes: TimelineNode[];
+  /** Single track shorthand; ignored when `tracks` is set. */
+  nodes?: TimelineNode[];
+  tracks?: TimelineTrack[];
   /** Inline style applied to the host, e.g. theme variable overrides. */
   hostStyle?: string;
   formatTick?: TickFormatter;
@@ -34,7 +36,56 @@ function generateSequential(count: number, seed: number): TimelineNode[] {
 const HOUR = 3_600_000;
 const epochBase = Date.UTC(2026, 11, 19, 9);
 
+function generateTracks(count: number, nodesPerTrack: number): TimelineTrack[] {
+  return Array.from({ length: count }, (_, index) => ({
+    label: `track-${index}`,
+    nodes: generateSequential(nodesPerTrack, 10 + index),
+  }));
+}
+
 export const demoCases: DemoCase[] = [
+  {
+    title: 'Composite: CI pipeline',
+    note: 'Tracks share time, ruler, zoom and scroll.',
+    tracks: [
+      {
+        label: 'build',
+        nodes: [
+          { name: 'checkout', start: 0, end: 8 },
+          { name: 'compile', start: 8, end: 95 },
+          { name: 'package', start: 95, end: 120 },
+        ],
+      },
+      {
+        label: 'test',
+        nodes: [
+          { name: 'unit', start: 96, end: 160 },
+          { name: 'integration', start: 125, end: 260 },
+        ],
+      },
+      {
+        label: 'deploy',
+        nodes: [
+          { name: 'staging', start: 265, end: 300 },
+          { name: 'smoke', start: 300, end: 318 },
+          { name: 'production', start: 330, end: 382 },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Composite: different ranges and an empty track',
+    note: 'The second track starts late and ends early; the third is empty but keeps its row.',
+    tracks: [
+      { label: 'long', nodes: [{ name: 'whole range', start: 0, end: 600 }] },
+      { label: 'short', nodes: [{ name: 'middle', start: 250, end: 340 }] },
+      { label: 'empty', nodes: [] },
+    ],
+  },
+  {
+    title: 'Composite: 5 tracks × 100 elements',
+    tracks: generateTracks(5, 100),
+  },
   {
     title: 'Basic example',
     nodes: [

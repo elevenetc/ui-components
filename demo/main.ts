@@ -17,9 +17,12 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   const startedAt = performance.now();
   try {
     if (demoCase.formatTick) timeline.formatTick = demoCase.formatTick;
-    timeline.nodes = demoCase.nodes;
+    if (demoCase.tracks) timeline.tracks = demoCase.tracks;
+    else timeline.nodes = demoCase.nodes ?? [];
     const elapsed = (performance.now() - startedAt).toFixed(1);
-    meta.textContent = [demoCase.note, `${demoCase.nodes.length} node${demoCase.nodes.length === 1 ? '' : 's'}, rendered in ${elapsed} ms`]
+    const count = timeline.tracks.reduce((sum, track) => sum + track.nodes.length, 0);
+    const tracks = timeline.tracks.length > 1 ? `${timeline.tracks.length} tracks, ` : '';
+    meta.textContent = [demoCase.note, `${tracks}${count} node${count === 1 ? '' : 's'}, rendered in ${elapsed} ms`]
       .filter(Boolean)
       .join(' · ');
   } catch (error) {
