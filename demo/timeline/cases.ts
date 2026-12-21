@@ -182,7 +182,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Invalid track colour',
-    // A colour with ";" could leak into other style properties: the element throws; the error is shown below.
+    // A colour with ";" could leak into other style properties: the element shows "Invalid data" and logs the details to the console.
     tracks: [{ color: 'red; display: none', nodes: [{ name: 'x', start: 0, end: 1 }] }],
   },
   {
@@ -254,7 +254,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Invalid metadata',
-    // A non-string metadata value: the element throws; the error is shown below.
+    // A non-string metadata value: the element shows "Invalid data" and logs the details to the console.
     details: true,
     nodes: [{ name: 'broken', start: 0, end: 10, metadata: { cpu: 4 as unknown as string } }],
   },
@@ -519,7 +519,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Invalid input',
-    // end < start: the element throws; the error is shown below.
+    // end < start: the element shows "Invalid data" and logs the details to the console.
     nodes: [{ name: 'broken', start: 10, end: 2 }],
   },
 ];

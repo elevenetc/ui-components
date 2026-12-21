@@ -26,7 +26,10 @@ light-DOM `slot` children, never portals.
 ## Element API
 
 - Data goes in through **properties**, not attributes. Attributes are only for simple configuration.
-- Validate before committing state: render first, assign after. Invalid input throws and leaves the previous state intact.
+- Validate before committing state: render first, assign after. Invalid input leaves the previous state intact.
+- Data setters (`createApplyData` in `shared/invalidData.ts`) don't throw at the caller: they log the detailed error with
+  `console.error` and show a neutral "Invalid data" notice in place of the content; the header controls become inert.
+  Other setters (selection, search, modes) still throw.
 - Call `upgradeProperties` in `connectedCallback`, so values set before the element was defined are not lost.
 - Export a `TAG_NAME` const, `defineXxxElement(tagName?)` (idempotent via `defineElement`), and an
   `HTMLElementTagNameMap` entry.

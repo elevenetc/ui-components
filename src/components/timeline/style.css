@@ -288,6 +288,31 @@
     margin: 0;
   }
 
+  /* Shown instead of the tracks and the details panel when the last tracks were rejected (see the console) */
+  [data-invalid-message] {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--timeline-height);
+    color: var(--timeline-ruler-fg);
+  }
+
+  [data-layout][data-invalid] {
+    /* Search, dropdowns and zoom are inert (see element.ts): there is nothing to act on */
+    [data-header] > [inert] {
+      opacity: 0.5;
+    }
+
+    [data-scroll],
+    [data-details] {
+      display: none;
+    }
+
+    [data-invalid-message] {
+      display: flex;
+    }
+  }
+
   /* Bar + ruler, each in its own scroller with synced scrollLeft; the zoom controls stay put */
   [data-scroll] {
     --zoom: 1;

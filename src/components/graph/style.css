@@ -178,6 +178,30 @@
     }
   }
 
+  /* Shown instead of the diagram when the last spec or data was rejected (see the console) */
+  [data-invalid-message] {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+    color: var(--graph-control-fg);
+  }
+
+  [data-root][data-invalid] {
+    /* Search, dropdowns and zoom are inert (see element.ts): there is nothing to act on */
+    [data-header] > [inert] {
+      opacity: 0.5;
+    }
+
+    [data-viewport] {
+      display: none;
+    }
+
+    [data-invalid-message] {
+      display: flex;
+    }
+  }
+
   [data-viewport] {
     height: var(--graph-height, var(--graph-natural-height));
     max-height: var(--graph-max-height);

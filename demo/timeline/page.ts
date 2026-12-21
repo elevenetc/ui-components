@@ -1,5 +1,4 @@
 import { defineTimelineElement } from '../../src/components/timeline/index.ts';
-import { errorMessage } from '../error.ts';
 import { demoCases, type DemoCase } from './cases.ts';
 
 defineTimelineElement();
@@ -23,20 +22,16 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   timeline.append(heading);
   section.append(timeline);
 
-  try {
-    if (demoCase.formatTime) timeline.formatTime = demoCase.formatTime;
-    if (demoCase.timeUnit) timeline.timeUnit = demoCase.timeUnit;
-    if (demoCase.tracks) timeline.tracks = demoCase.tracks;
-    else timeline.nodes = demoCase.nodes ?? [];
-    if (demoCase.zoom) timeline.zoom = demoCase.zoom;
-    if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;
-    if (demoCase.selectedNode) timeline.selectedNode = demoCase.selectedNode;
-    if (demoCase.highlight) timeline.highlight = demoCase.highlight;
-    if (demoCase.sort) timeline.sort = demoCase.sort;
-    if (demoCase.searchQuery) timeline.searchQuery = demoCase.searchQuery;
-  } catch (error) {
-    section.append(errorMessage(error));
-  }
+  if (demoCase.formatTime) timeline.formatTime = demoCase.formatTime;
+  if (demoCase.timeUnit) timeline.timeUnit = demoCase.timeUnit;
+  if (demoCase.tracks) timeline.tracks = demoCase.tracks;
+  else timeline.nodes = demoCase.nodes ?? [];
+  if (demoCase.zoom) timeline.zoom = demoCase.zoom;
+  if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;
+  if (demoCase.selectedNode) timeline.selectedNode = demoCase.selectedNode;
+  if (demoCase.highlight) timeline.highlight = demoCase.highlight;
+  if (demoCase.sort) timeline.sort = demoCase.sort;
+  if (demoCase.searchQuery) timeline.searchQuery = demoCase.searchQuery;
   return section;
 }
 

@@ -10,7 +10,7 @@ with Vite. Local use only; publishing is out of scope.
 ```
 src/
   components/<name>/   one folder per component: model, render, element, style.css, tests, README.md, index.ts
-  shared/              code used by 2+ components (shadow root setup, scroll sync, wheel, measuring, html escape, search query, colour check, highlight and heat)
+  shared/              code used by 2+ components (shadow root setup, scroll sync, wheel, measuring, html escape, search query, colour check, highlight and heat, invalid data notice)
   index.ts             re-exports every component
 demo/
   main.ts              tab shell; ?tab=<id> selects the page

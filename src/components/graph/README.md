@@ -52,7 +52,7 @@ graph.fit();
 - Nodes stack downwards. A node's own `col`/`row` is relative to the group anchor, and the nodes after it continue
   below it.
 - The group title sits in the row gap above the group's top node, so keep the cell above a group free.
-- Overlapping nodes, unknown edge endpoints, duplicate ids and self-loops throw with the offending names.
+- Overlapping nodes, unknown edge endpoints, duplicate ids and self-loops are rejected; the console error names the offenders.
 - Edges are orthogonal and may cross nodes (no obstacle avoidance):
 
 | Target                    | Route                                                             | Label                   |
@@ -84,7 +84,7 @@ graph.fit();
 - Node states: `success`, `info`, `warning`, `error`, `muted`. Edge states: `success`, `error`, `muted`.
 - Node colour: `color` (any CSS colour) on a group fills its nodes, like a timeline track colour; a node's own `color`
   overrides it. A state replaces the colour, except `muted`, which keeps it and fades the node out
-  (`--graph-muted-opacity`), like the timeline's pending nodes. A blank colour, or one containing `;`, `{` or `}`, throws.
+  (`--graph-muted-opacity`), like the timeline's pending nodes. A blank colour, or one containing `;`, `{` or `}`, is invalid data.
 - `data.nodes[id].duration` (non-negative, any unit) feeds the heat-map highlight.
 - A muted node (muted group, `state: 'muted'`, or missing with `missing: 'dim'`) mutes its edges, unless the edge has
   its own state.
@@ -125,7 +125,9 @@ Matching nodes get a ring (`--graph-node-match-ring`); other nodes, and edges no
 The heat is rendered up front, so switching modes is CSS-only. In heat-map mode search matches use
 `--graph-heatmap-match-ring` (blue).
 
-Invalid input throws, and the previous state is kept.
+Invalid `spec` or `data` is not thrown: the diagram is replaced with an "Invalid data" notice, search, dropdowns and zoom are disabled, the detailed error is
+logged with `console.error`, and the previous state is kept. A later valid value removes the notice. Other invalid
+properties (`selectedNode`, `highlight`, `searchQuery`) throw.
 
 ## Theming
 

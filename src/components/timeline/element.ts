@@ -1,5 +1,6 @@
 import css from './style.css?inline';
 import { createShadowRoot, defineElement, upgradeProperties } from '../../shared/element.ts';
+import { createApplyData, INVALID_DATA_HTML, type ApplyData } from '../../shared/invalidData.ts';
 import { measureWithin } from '../../shared/measure.ts';
 import { createScrollSync } from '../../shared/scrollSync.ts';
 import { horizontalWheelDelta } from '../../shared/wheel.ts';
@@ -87,6 +88,7 @@ const SHELL_HTML =
   `<div data-ruler-viewport><div data-ruler-content></div></div>` +
   `<div data-cursor-layer aria-hidden="true"><div data-cursor-content><div data-cursor></div></div></div>` +
   `</div>` +
+  INVALID_DATA_HTML +
   `</div>` +
   // Hidden unless the host has the `details` attribute
   `<aside data-details aria-label="Node details">` +
@@ -148,6 +150,7 @@ export class TimelineElement extends HTMLElement {
   readonly #details: HTMLElement;
   readonly #detailsContent: HTMLElement;
   readonly #summary: HTMLElement;
+  readonly #applyData: ApplyData;
   // Collisions, ticks and the zoom limit depend on rendered pixel width, so all are refreshed whenever the size changes.
   // Observes the ruler viewport, not the host: toggling the details panel changes the track width at a fixed host size.
   readonly #resizeObserver = new ResizeObserver(() => {
@@ -179,6 +182,11 @@ export class TimelineElement extends HTMLElement {
     this.#details = this.#root.querySelector('[data-details]')!;
     this.#detailsContent = this.#root.querySelector('[data-details-content]')!;
     this.#summary = this.#root.querySelector('[data-summary]')!;
+    this.#applyData = createApplyData(
+      this,
+      this.#root.querySelector('[data-layout]')!,
+      [...this.#root.querySelectorAll<HTMLElement>('[data-header] > :not([data-title])')],
+    );
     this.#root.querySelector('[data-details-close]')!.addEventListener('click', () => this.#selectNode(null));
     this.#summary.addEventListener('click', (event) => this.#onSummaryClick(event.target));
     // Not passive: horizontal gestures are taken over (preventDefault) so they scroll from anywhere in the component
@@ -224,13 +232,15 @@ export class TimelineElement extends HTMLElement {
   }
 
   set tracks(tracks: readonly TimelineTrack[]) {
-    // Render first: invalid input throws and leaves the previous state intact
-    this.#render(tracks, this.#formatTime);
-    this.#tracks = tracks;
-    this.#selectedNode = nodeInTracks(this.#selectedNode, tracks);
-    this.#paintSelectedNode();
-    this.#paintDetails();
-    this.#updateSearch();
+    // Render first: invalid input throws before any state changes
+    this.#applyData('tracks', () => {
+      this.#render(tracks, this.#formatTime);
+      this.#tracks = tracks;
+      this.#selectedNode = nodeInTracks(this.#selectedNode, tracks);
+      this.#paintSelectedNode();
+      this.#paintDetails();
+      this.#updateSearch();
+    });
   }
 
   /** Shorthand for a single track. Reads the first track's nodes. */

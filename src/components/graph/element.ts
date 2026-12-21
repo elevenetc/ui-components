@@ -1,5 +1,6 @@
 import css from './style.css?inline';
 import { createShadowRoot, defineElement, upgradeProperties } from '../../shared/element.ts';
+import { createApplyData, INVALID_DATA_HTML, type ApplyData } from '../../shared/invalidData.ts';
 import { isHighlight, type Highlight } from '../../shared/highlight.ts';
 import { normalizeQuery } from '../../shared/search.ts';
 import { anchoredScroll, clampZoom } from '../../shared/zoom.ts';
@@ -31,6 +32,7 @@ const SHELL_HTML =
   `</div>` +
   `</div>` +
   `<div data-viewport><div data-content></div></div>` +
+  INVALID_DATA_HTML +
   `</div>`;
 
 /** Detail of `searchchange`. Not in `HTMLElementEventMap`: the timeline already types that name with its own detail. */
@@ -72,6 +74,7 @@ export class GraphElement extends HTMLElement {
   readonly #zoomInButton: HTMLButtonElement;
   readonly #searchInput: HTMLInputElement;
   readonly #highlightSelect: HTMLSelectElement;
+  readonly #applyData: ApplyData;
   readonly #resizeObserver = new ResizeObserver(() => {
     if (this.#pendingFit) this.fit();
   });
@@ -89,6 +92,11 @@ export class GraphElement extends HTMLElement {
     this.#searchInput = this.#root.querySelector('[data-search]')!;
     this.#searchInput.addEventListener('input', () => this.#onSearchInput());
     this.#highlightSelect = this.#root.querySelector('[data-highlight]')!;
+    this.#applyData = createApplyData(
+      this,
+      this.#root.querySelector('[data-root]')!,
+      [...this.#root.querySelectorAll<HTMLElement>('[data-header] > :not([data-title])')],
+    );
     this.#highlightSelect.addEventListener('change', () => this.#onHighlightChange());
     this.#content.setAttribute('data-highlight-mode', this.#highlight);
     // Not passive: ctrl/cmd + wheel (and trackpad pinch, which browsers report as ctrl + wheel) zooms instead
@@ -122,12 +130,15 @@ export class GraphElement extends HTMLElement {
   }
 
   set spec(spec: GraphSpec) {
-    // Lay out and render first: invalid input throws and leaves the previous state intact
-    const layout = layoutGraph(spec);
-    this.#selectedNode = nodeInLayout(this.#selectedNode, layout);
-    this.#render(layout, this.#data);
-    this.#spec = spec;
-    this.#layout = layout;
+    // Lay out and render first: invalid input throws before any state changes
+    this.#applyData('spec', () => {
+      const layout = layoutGraph(spec);
+      this.#render(layout, this.#data);
+      this.#selectedNode = nodeInLayout(this.#selectedNode, layout);
+      this.#spec = spec;
+      this.#layout = layout;
+      this.#paintSelection();
+    });
   }
 
   /** Runtime overlay keyed by node and edge id: states, labels, badges. */
@@ -136,8 +147,10 @@ export class GraphElement extends HTMLElement {
   }
 
   set data(data: GraphData) {
-    this.#render(this.#layout, data);
-    this.#data = data;
+    this.#applyData('data', () => {
+      this.#render(this.#layout, data);
+      this.#data = data;
+    });
   }
 
   /** Scale of the diagram: 1 is the natural size from the metrics. */

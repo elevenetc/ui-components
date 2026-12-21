@@ -84,7 +84,7 @@ change the click selection, which keeps its own ring. Matches hidden by collisio
 ### Track colour
 
 `color` on a track paints its nodes with any CSS colour (`'#7048e8'`, `'light-dark(#0c8599, #15aabf)'`). Hover and
-selected shades are derived from it. A non-string, blank colour, or one containing `;`, `{` or `}` throws.
+selected shades are derived from it. A non-string, blank colour, or one containing `;`, `{` or `}` is invalid data.
 
 ### Highlight
 
@@ -126,7 +126,7 @@ With the `details` attribute (or `timeline.details = true`), a panel sits to the
 | Nothing selected | Summary of all tracks (see below), or the content of the `details-empty` slot  |
 | Node selected   | Name, start – end (via `formatTime`) · duration and `metadata` (`Record<string, string>`) as key/value pairs in input order; "No metadata" when absent or empty. A × button in the top right corner unselects the node (firing `nodeselect`) |
 
-Long keys and values wrap; many entries scroll inside the panel. A non-object `metadata` or a non-string value throws.
+Long keys and values wrap; many entries scroll inside the panel. A non-object `metadata` or a non-string value is invalid data.
 
 The summary shows:
 
@@ -153,7 +153,9 @@ Put the title in the `title` slot; it shares the header row with the zoom contro
 <timeline-view><h2 slot="title">CI pipeline</h2></timeline-view>
 ```
 
-Invalid input (end before start, non-finite values) throws, and the previous state is kept.
+Invalid `tracks` / `nodes` (end before start, non-finite values) are not thrown: the tracks are replaced with an
+"Invalid data" notice, search, dropdowns and zoom are disabled, the detailed error is logged with `console.error`, and the previous state is kept. A later valid
+value removes the notice. Other invalid properties (`timeUnit`, `selectedTime`, `selectedNode`, ...) throw.
 
 ## Theming
 
