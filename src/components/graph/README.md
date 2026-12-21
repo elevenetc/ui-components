@@ -90,7 +90,7 @@ graph.fit();
   its own state.
 - Metrics (px, in `spec.metrics`): `nodeWidth` 180, `nodeHeight` 34 (a timeline node's height), `colGap` 80, `rowGap` 32, `padding` 24,
   `titleHeight` 28.
-- Drag with the mouse to pan; touch pans natively.
+- Drag with the mouse to pan; touch pans natively. Scrollbars are hidden: wheel and trackpad scroll too.
 
 ### Header
 

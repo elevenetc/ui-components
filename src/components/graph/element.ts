@@ -335,9 +335,6 @@ export class GraphElement extends HTMLElement {
     this.#press = node ? { pointerId: event.pointerId, node: node.dataset.node!, x: event.clientX, y: event.clientY } : null;
     if (event.pointerType !== 'mouse') return;
     const viewport = this.#viewport;
-    const rect = viewport.getBoundingClientRect();
-    // Presses on the scrollbars belong to the scrollbars
-    if (event.clientX - rect.left > viewport.clientWidth || event.clientY - rect.top > viewport.clientHeight) return;
     if (viewport.scrollWidth <= viewport.clientWidth && viewport.scrollHeight <= viewport.clientHeight) return;
     this.#pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     viewport.setPointerCapture(event.pointerId);

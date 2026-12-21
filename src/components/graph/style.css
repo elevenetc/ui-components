@@ -184,6 +184,12 @@
     overflow: auto;
     overscroll-behavior: contain;
     cursor: grab;
+    /* No visible scrollbars: panned by mouse drag, wheel, trackpad or touch */
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
 
     &[data-panning] {
       cursor: grabbing;
