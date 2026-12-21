@@ -2,7 +2,6 @@ import type { GraphData, GraphSpec } from '../../src/components/graph/index.ts';
 
 export interface DemoCase {
   title: string;
-  note?: string;
   spec: GraphSpec;
   data?: GraphData;
   /** Inline style applied to the host, e.g. theme variable overrides. */
@@ -246,7 +245,8 @@ function generateLarge(groups: number, perGroup: number): GraphSpec {
 export const demoCases: DemoCase[] = [
   {
     title: 'Order fulfilment (run overlay)',
-    note: 'Spec holds the layout; data holds one run. Nodes without data are dimmed (missing: "dim"). Fit on load; ctrl/cmd + wheel zooms, drag pans.',
+    // Spec holds the layout; data holds one run. Nodes without data are dimmed (missing: "dim"). Fit on load; ctrl/cmd
+    // + wheel zooms, drag pans.
     spec: orderSpec,
     data: orderRun,
     hostStyle: '--graph-height: 460px',
@@ -254,13 +254,14 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Same spec, no data',
-    note: 'The bare template. The Backorder group stays muted because the spec says so.',
+    // The bare template. The Backorder group stays muted because the spec says so.
     spec: orderSpec,
     hostStyle: '--graph-height: 420px',
   },
   {
     title: 'Search',
-    note: 'Matches the node label, case-insensitive. Matches get a ring; other nodes, and edges not between two matches, fade out.',
+    // Matches the node label, case-insensitive. Matches get a ring; other nodes, and edges not between two matches,
+    // fade out.
     spec: orderSpec,
     data: orderRun,
     hostStyle: '--graph-height: 360px',
@@ -268,8 +269,8 @@ export const demoCases: DemoCase[] = [
     searchQuery: 'label',
   },
   {
-    title: 'Search hidden (hide-search)',
-    note: 'For setups where another component drives searchQuery. Title and zoom controls stay.',
+    title: 'Search: hidden field',
+    // For setups where another component drives searchQuery. Title and zoom controls stay.
     spec: {
       groups: [{ id: 'g', title: 'Group', col: 0, row: 0, nodes: ['first', 'second'] }],
       edges: [{ from: 'first', to: 'second' }],
@@ -278,7 +279,9 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Node colours and selection',
-    note: 'color on a group fills its nodes, like a timeline track colour; a node colour overrides it. A state (error, warning, ...) replaces the colour; muted keeps it and fades out. Click a node to select it (ring, darker fill), click again to unselect; selectedNode = "compile" on load.',
+    // color on a group fills its nodes, like a timeline track colour; a node colour overrides it. A state (error,
+    // warning, ...) replaces the colour; muted keeps it and fades out. Click a node to select it (ring, darker fill),
+    // click again to unselect; selectedNode = "compile" on load.
     spec: {
       groups: [
         { id: 'build', title: 'Build', col: 0, row: 0, color: '#5b8def', nodes: ['checkout', 'compile', { id: 'lint', color: '#8a6cf0' }] },
@@ -300,7 +303,8 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Highlight: time heat-map on load',
-    note: 'data.nodes[id].duration colours by duration across the graph: shortest green, longest red. Muted nodes (no data) keep their heat and fade out; nodes without a duration keep their colour. Switch modes in the dropdown.',
+    // data.nodes[id].duration colours by duration across the graph: shortest green, longest red. Muted nodes (no data)
+    // keep their heat and fade out; nodes without a duration keep their colour. Switch modes in the dropdown.
     spec: {
       groups: [
         { id: 'build', title: 'Build', col: 0, row: 0, color: '#5b8def', nodes: ['checkout', 'compile', 'lint', 'no_duration'] },
@@ -334,7 +338,8 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Routing in every direction',
-    note: 'Right: bend in the gutter after the source, label along the bend. Left: vertical out, horizontal in. Up in the same column: loop through the right gutter, so it never overlaps a down edge.',
+    // Right: bend in the gutter after the source, label along the bend. Left: vertical out, horizontal in. Up in the
+    // same column: loop through the right gutter, so it never overlaps a down edge.
     spec: routingSpec,
   },
   {
@@ -388,7 +393,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Long labels and custom metrics',
-    note: 'Labels are truncated with an ellipsis; full text in the tooltip. Metrics: narrow nodes, wide gaps.',
+    // Labels are truncated with an ellipsis; full text in the tooltip. Metrics: narrow nodes, wide gaps.
     spec: {
       metrics: { nodeWidth: 120, nodeHeight: 32, colGap: 140, rowGap: 40 },
       groups: [
@@ -409,7 +414,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Theme overrides',
-    note: 'Every colour and size is a --graph-* CSS variable.',
+    // Every colour and size is a --graph-* CSS variable.
     hostStyle:
       '--graph-bg: #10141a; --graph-node-bg: #1b2230; --graph-node-fg: #dfe6ee; --graph-node-border: #3a4a60; ' +
       '--graph-title-fg: #dfe6ee; --graph-edge: #6d7f99; --graph-edge-label-fg: #9fb0c6; --graph-node-radius: 4px; color-scheme: dark',
@@ -441,14 +446,14 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Large: 20 groups × 12 nodes',
-    note: 'Fit on load.',
+    // Fit on load.
     spec: generateLarge(20, 12),
     hostStyle: '--graph-height: 260px',
     fit: true,
   },
   {
     title: 'Invalid: overlapping nodes',
-    note: 'Hand-written configs fail loudly with the names of both nodes.',
+    // Hand-written configs fail loudly with the names of both nodes.
     spec: {
       groups: [
         { id: 'a', col: 0, row: 0, nodes: ['first'] },

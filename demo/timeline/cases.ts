@@ -2,7 +2,6 @@ import type { NodeRef, TimeFormatter, TimelineHighlight, TimelineNode, TimelineS
 
 export interface DemoCase {
   title: string;
-  note?: string;
   /** Single track shorthand; ignored when `tracks` is set. */
   nodes?: TimelineNode[];
   tracks?: TimelineTrack[];
@@ -122,20 +121,23 @@ const ciTracks: TimelineTrack[] = [
 export const demoCases: DemoCase[] = [
   {
     title: 'Track colours',
-    note: 'build and test set color (test uses light-dark()); deploy has none and keeps --timeline-node-bg. Hover and selected shades derive from each colour.',
+    // build and test set color (test uses light-dark()); deploy has none and keeps --timeline-node-bg. Hover and
+    // selected shades derive from each colour.
     selectedNode: { track: 0, index: 1 },
     tracks: ciTracks,
   },
   {
     title: 'Highlight: time heat-map on load',
-    note: 'highlight = "heatmap". Shortest node green, longest red, linear in between across all tracks; overrides track colours. Switch with the Highlight dropdown.',
+    // highlight = "heatmap". Shortest node green, longest red, linear in between across all tracks; overrides track
+    // colours. Switch with the Highlight dropdown.
     highlight: 'heatmap',
     details: true,
     tracks: ciTracks,
   },
   {
     title: 'Highlight: heat-map with search and equal durations',
-    note: 'searchQuery = "1". Search still dims non-matches; in heat-map mode the match ring is blue (--timeline-heatmap-match-ring). The second track has equal durations only, but the range is shared, so its nodes are mid-scale.',
+    // searchQuery = "1". Search still dims non-matches; in heat-map mode the match ring is blue
+    // (--timeline-heatmap-match-ring). The second track has equal durations only, but the range is shared, so its nodes are mid-scale.
     highlight: 'heatmap',
     searchQuery: '1',
     tracks: [
@@ -145,19 +147,21 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Highlight: heat-map, all durations equal',
-    note: 'No longest node: every node counts as shortest (green).',
+    // No longest node: every node counts as shortest (green).
     highlight: 'heatmap',
     nodes: [0, 12, 24].map((start, index) => ({ name: `same-${index}`, start, end: start + 10 })),
   },
   {
     title: 'Highlight: heat-map, 10,000 elements',
-    note: 'Heat is rendered on every node, so switching mode is CSS-only.',
+    // Heat is rendered on every node, so switching mode is CSS-only.
     highlight: 'heatmap',
     nodes: generateSequential(10_000, 4),
   },
   {
     title: 'Sort: by total duration on load',
-    note: 'sort = "duration". Tracks are ordered by the sum of their node durations: shortest on top, longest at the bottom (test 199, build 120, deploy 105 here gives deploy, build, test). Ties keep the input order; selection and search still use input indices. Switch back with the Sort dropdown.',
+    // sort = "duration". Tracks are ordered by the sum of their node durations: shortest on top, longest at the bottom
+    // (test 199, build 120, deploy 105 here gives deploy, build, test). Ties keep the input order; selection and
+    // search still use input indices. Switch back with the Sort dropdown.
     sort: 'duration',
     selectedNode: { track: 1, index: 1 },
     searchQuery: 'o',
@@ -167,7 +171,8 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Sort: empty track and ties',
-    note: 'Switch to "Sort by total duration": the empty track (0) goes on top; "tie-a" and "tie-b" (both 20) keep their input order.',
+    // Switch to "Sort by total duration": the empty track (0) goes on top; "tie-a" and "tie-b" (both 20) keep their
+    // input order.
     tracks: [
       { label: 'long', subtitle: 'long (60)', nodes: [{ name: 'whole', start: 0, end: 60 }] },
       { label: 'tie-a', subtitle: 'tie-a (20)', nodes: [{ name: 'a1', start: 0, end: 10 }, { name: 'a2', start: 30, end: 40 }] },
@@ -177,25 +182,26 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Invalid track colour',
-    note: 'A colour with ";" could leak into other style properties: the element throws; the error is shown below.',
+    // A colour with ";" could leak into other style properties: the element throws; the error is shown below.
     tracks: [{ color: 'red; display: none', nodes: [{ name: 'x', start: 0, end: 1 }] }],
   },
   {
     title: 'Details panel: nothing selected',
-    note: 'details attribute set. With nothing selected the panel shows total time, item count and the longest/shortest item; clicking its name selects it. Click a node to show its name, times and metadata; click it again to clear.',
+    // details attribute set. With nothing selected the panel shows total time, item count and the longest/shortest
+    // item; clicking its name selects it. Click a node to show its name, times and metadata; click it again to clear.
     details: true,
     tracks: deploymentTracks,
   },
   {
     title: 'Details panel: summary with zoom',
-    note: 'zoom = 16. Clicking the longest/shortest name scrolls that item into view when it is outside the visible area.',
+    // zoom = 16. Clicking the longest/shortest name scrolls that item into view when it is outside the visible area.
     details: true,
     zoom: 16,
     tracks: generateTracks(5, 100),
   },
   {
-    title: 'Details panel: summary for epoch milliseconds',
-    note: 'Durations use timeUnit (0.001), not the clock formatTime.',
+    title: 'Details panel: epoch milliseconds',
+    // Durations use timeUnit (0.001), not the clock formatTime.
     details: true,
     formatTime: formatUtcClock,
     timeUnit: 0.001,
@@ -207,20 +213,21 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Details panel: empty timeline',
-    note: 'No items: only total time and count.',
+    // No items: only total time and count.
     details: true,
     nodes: [],
   },
   {
     title: 'Details panel: selected on load',
-    note: 'selectedNode = {track: 0, index: 1}. Memory / Downloading has no metadata.',
+    // selectedNode = {track: 0, index: 1}. Memory / Downloading has no metadata.
     details: true,
     selectedNode: { track: 0, index: 1 },
     tracks: deploymentTracks,
   },
   {
     title: 'Details panel: long and many entries',
-    note: 'Long keys and values wrap; many entries scroll inside the panel instead of stretching the timeline. Custom empty text via the details-empty slot.',
+    // Long keys and values wrap; many entries scroll inside the panel instead of stretching the timeline. Custom empty
+    // text via the details-empty slot.
     details: true,
     detailsEmpty: 'Pick a step to inspect it',
     selectedNode: { track: 0, index: 0 },
@@ -247,13 +254,13 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Invalid metadata',
-    note: 'A non-string metadata value: the element throws; the error is shown below.',
+    // A non-string metadata value: the element throws; the error is shown below.
     details: true,
     nodes: [{ name: 'broken', start: 0, end: 10, metadata: { cpu: 4 as unknown as string } }],
   },
   {
     title: 'Composite: CI pipeline',
-    note: 'Tracks share time, ruler, zoom and scroll.',
+    // Tracks share time, ruler, zoom and scroll.
     tracks: [
       {
         label: 'build',
@@ -282,7 +289,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Composite: track subtitles',
-    note: 'Optional subtitle above each bar; the third track has none. Long subtitles are truncated with an ellipsis.',
+    // Optional subtitle above each bar; the third track has none. Long subtitles are truncated with an ellipsis.
     tracks: [
       {
         subtitle: 'VMs',
@@ -307,7 +314,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Time cursor: pinned on load',
-    note: 'selectedTime = 130. Click another time on the ruler to move it; click the red line itself to release it.',
+    // selectedTime = 130. Click another time on the ruler to move it; click the red line itself to release it.
     selectedTime: 130,
     tracks: [
       { label: 'build', nodes: [{ name: 'compile', start: 0, end: 95 }, { name: 'package', start: 95, end: 120 }] },
@@ -316,7 +323,8 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Node selection: selected on load',
-    note: 'selectedNode = {track: 1, index: 1}. Hover highlights a node; click selects it; click the selected node to unselect.',
+    // selectedNode = {track: 1, index: 1}. Hover highlights a node; click selects it; click the selected node to
+    // unselect.
     selectedNode: { track: 1, index: 1 },
     tracks: [
       { label: 'build', nodes: [{ name: 'compile', start: 0, end: 95 }, { name: 'package', start: 95, end: 120 }] },
@@ -326,7 +334,8 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Search: query on load',
-    note: 'searchQuery = "init". Case-insensitive substring over node names in every track; matches get a ring, the rest are dimmed. Clear the field to reset.',
+    // searchQuery = "init". Case-insensitive substring over node names in every track; matches get a ring, the rest
+    // are dimmed. Clear the field to reset.
     searchQuery: 'init',
     selectedNode: { track: 1, index: 0 },
     tracks: [
@@ -348,8 +357,8 @@ export const demoCases: DemoCase[] = [
     ],
   },
   {
-    title: 'Search: field hidden, query set programmatically',
-    note: 'hide-search + searchQuery = "load": for setups where another component owns the search field.',
+    title: 'Search: hidden field, query from code',
+    // hide-search + searchQuery = "load": for setups where another component owns the search field.
     hideSearch: true,
     searchQuery: 'load',
     tracks: [
@@ -364,12 +373,12 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Search: 10,000 elements',
-    note: 'Type e.g. "node-12" to mark 111 of 10,000 nodes; matches hidden by collisions show up when zoomed in.',
+    // Type e.g. "node-12" to mark 111 of 10,000 nodes; matches hidden by collisions show up when zoomed in.
     nodes: generateSequential(10_000, 3),
   },
   {
     title: 'Composite: different ranges and an empty track',
-    note: 'The second track starts late and ends early; the third is empty but keeps its row.',
+    // The second track starts late and ends early; the third is empty but keeps its row.
     tracks: [
       { label: 'long', nodes: [{ name: 'whole range', start: 0, end: 600 }] },
       { label: 'short', nodes: [{ name: 'middle', start: 250, end: 340 }] },
@@ -391,7 +400,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Single element',
-    note: 'Fills the whole track.',
+    // Fills the whole track.
     nodes: [{ name: 'only', start: 5, end: 42 }],
   },
   {
@@ -403,7 +412,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Touching elements',
-    note: 'Each node ends where the next starts; separated by --timeline-gap (defaults to the track padding).',
+    // Each node ends where the next starts; separated by --timeline-gap (defaults to the track padding).
     nodes: [
       { name: 'a', start: 0, end: 3 },
       { name: 'b', start: 3, end: 6 },
@@ -413,7 +422,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Zero-length (point) elements',
-    note: 'start === end; kept visible with min-width.',
+    // start === end; kept visible with min-width.
     nodes: [
       { name: 'p1', start: 0, end: 0 },
       { name: 'range', start: 10, end: 30 },
@@ -423,12 +432,12 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Single point',
-    note: 'Zero span; falls back to span = 1.',
+    // Zero span; falls back to span = 1.
     nodes: [{ name: 'point', start: 7, end: 7 }],
   },
   {
     title: 'Long names in narrow elements',
-    note: 'Labels are truncated with an ellipsis; full name in the tooltip.',
+    // Labels are truncated with an ellipsis; full name in the tooltip.
     nodes: [
       { name: 'a-very-long-node-name-that-does-not-fit', start: 0, end: 2 },
       { name: 'another-extremely-verbose-label', start: 3, end: 4 },
@@ -437,7 +446,8 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Epoch milliseconds',
-    note: 'Absolute values ~1.8e12 are normalized to offsets before reaching CSS; custom formatTime shows UTC clock time; timeUnit 0.001 keeps ruler steps on round minutes.',
+    // Absolute values ~1.8e12 are normalized to offsets before reaching CSS; custom formatTime shows UTC clock time;
+    // timeUnit 0.001 keeps ruler steps on round minutes.
     formatTime: formatUtcClock,
     timeUnit: 0.001,
     nodes: [
@@ -456,7 +466,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Unsorted input',
-    note: 'Sorted by start before rendering (DOM order = time order).',
+    // Sorted by start before rendering (DOM order = time order).
     nodes: [
       { name: 'third', start: 20, end: 30 },
       { name: 'first', start: 0, end: 5 },
@@ -465,7 +475,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Overlapping elements (known limitation)',
-    note: 'Single lane only: the narrower of two overlapping nodes is hidden.',
+    // Single lane only: the narrower of two overlapping nodes is hidden.
     nodes: [
       { name: 'outer', start: 0, end: 20 },
       { name: 'inner', start: 5, end: 10 },
@@ -482,7 +492,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: '10,000 elements',
-    note: 'Most nodes are sub-pixel and overlap at min-width; labels hidden by a container query.',
+    // Most nodes are sub-pixel and overlap at min-width; labels hidden by a container query.
     nodes: generateSequential(10_000, 2),
   },
   {
@@ -509,7 +519,7 @@ export const demoCases: DemoCase[] = [
   },
   {
     title: 'Invalid input',
-    note: 'end < start: the element throws; the error is shown below.',
+    // end < start: the element throws; the error is shown below.
     nodes: [{ name: 'broken', start: 10, end: 2 }],
   },
 ];
