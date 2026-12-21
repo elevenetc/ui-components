@@ -23,6 +23,7 @@ document.body.append(timeline);
 | `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
 | `zoom`, `zoomIn()`, `zoomOut()` | Content width multiplier (×2 steps, capped at 8M px content)                          |
+| `fit()`                         | Resets zoom to 1: the whole timeline fits the viewport. The Fit button calls it       |
 | `selectedTime`               | Absolute pinned time or `null`. Setting a number pins the time cursor there             |
 | `timeselect` event           | `detail: { time: number \| null }`. Fired when a press pins, a press or drag moves, or a click releases the cursor |
 | `selectedNode`               | `{ track, index }` (position in `tracks[track].nodes`) or `null`. Kept across data updates while the position exists |

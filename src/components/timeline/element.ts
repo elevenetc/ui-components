@@ -79,6 +79,7 @@ const SHELL_HTML =
   `<div data-controls role="group" aria-label="Zoom">` +
   `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
   `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
+  `<button type="button" data-zoom="fit" aria-label="Fit to view">Fit</button>` +
   `</div>` +
   `</div>` +
   `<div data-scroll>` +
@@ -139,6 +140,7 @@ export class TimelineElement extends HTMLElement {
   readonly #scrollSync = createScrollSync();
   readonly #zoomOutButton: HTMLButtonElement;
   readonly #zoomInButton: HTMLButtonElement;
+  readonly #fitButton: HTMLButtonElement;
   readonly #searchInput: HTMLInputElement;
   readonly #highlightSelect: HTMLSelectElement;
   readonly #sortField: HTMLElement;
@@ -165,6 +167,8 @@ export class TimelineElement extends HTMLElement {
     this.#zoomInButton = this.#root.querySelector('[data-zoom="in"]')!;
     this.#zoomOutButton.addEventListener('click', () => this.zoomOut());
     this.#zoomInButton.addEventListener('click', () => this.zoomIn());
+    this.#fitButton = this.#root.querySelector('[data-zoom="fit"]')!;
+    this.#fitButton.addEventListener('click', () => this.fit());
     this.#searchInput = this.#root.querySelector('[data-search]')!;
     this.#searchInput.addEventListener('input', () => this.#onSearchInput());
     this.#highlightSelect = this.#root.querySelector('[data-highlight]')!;
@@ -384,6 +388,11 @@ export class TimelineElement extends HTMLElement {
 
   zoomOut(): void {
     this.#applyZoom(this.#zoom / ZOOM_STEP);
+  }
+
+  /** Resets the zoom so the whole timeline fits the viewport. */
+  fit(): void {
+    this.#applyZoom(1);
   }
 
   #render(tracks: readonly TimelineTrack[], formatTime: TimeFormatter): void {
@@ -719,6 +728,7 @@ export class TimelineElement extends HTMLElement {
 
   #updateZoomButtons(): void {
     this.#zoomOutButton.disabled = this.#zoom <= 1;
+    this.#fitButton.disabled = this.#zoom <= 1;
     this.#zoomInButton.disabled = this.#zoom >= this.#maxZoom();
   }
 

@@ -449,12 +449,17 @@
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    width: var(--timeline-control-size);
+    min-width: var(--timeline-control-size);
     height: var(--timeline-control-size);
+    padding-inline: 4px;
     border-radius: var(--timeline-node-radius);
     color: var(--timeline-ruler-fg);
     font: 16px/1 system-ui, sans-serif;
     cursor: pointer;
+
+    &[data-zoom='fit'] {
+      font-size: 11px;
+    }
 
     &:hover:not(:disabled) {
       background: color-mix(in lab, var(--timeline-node-bg) 18%, transparent);
