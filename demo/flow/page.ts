@@ -26,7 +26,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
   timeline.hideHighlight = true;
   timeline.details = true;
   timeline.append(slotTitle('Events'));
-  timeline.style.marginTop = '12px';
+  timeline.style.marginTop = '8px'; // same as the timeline's gap to its details panel
   meta.className = 'meta';
   status.className = 'meta';
   section.append(graph, timeline, meta, status);
