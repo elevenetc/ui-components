@@ -65,6 +65,7 @@ function renderCase(demoCase: DemoCase): HTMLElement {
     if (demoCase.selectedTime !== undefined) timeline.selectedTime = demoCase.selectedTime;
     if (demoCase.selectedNode) timeline.selectedNode = demoCase.selectedNode;
     if (demoCase.highlight) timeline.highlight = demoCase.highlight;
+    if (demoCase.sort) timeline.sort = demoCase.sort;
     if (demoCase.searchQuery) timeline.searchQuery = demoCase.searchQuery;
     showSelection();
     showNodeSelection();

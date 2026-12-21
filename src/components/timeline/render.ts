@@ -2,6 +2,14 @@ import { escapeHtml } from '../../shared/html.ts';
 import { formatDuration, type TimeFormatter } from './format.ts';
 import { durationHeat, durationRange } from './heatmap.ts';
 import type { TimelineItem, TimelineLayout, TrackLayout } from './model.ts';
+import { trackDuration } from './sort.ts';
+
+export interface TimelineHtmlOptions {
+  /** Input track positions in display order (see `trackOrder`); `data-track` keeps the input position. */
+  order?: readonly number[];
+  /** Formats a track's total node duration (in the input's units) shown next to its subtitle. */
+  formatTotal?: (duration: number) => string;
+}
 
 export interface TimelineHtml {
   /** One row per track, stacked: optional subtitle, then a fixed frame + scroller. */
@@ -14,7 +22,11 @@ export interface TimelineHtml {
  * Pure layout -> HTML strings. Shared by client rendering and (later) SSR.
  * Bars and ruler are separate because each lives in its own scroll-synced viewport.
  */
-export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeFormatter = formatDuration): TimelineHtml {
+export function renderTimelineHtml(
+  layout: TimelineLayout,
+  formatTime: TimeFormatter = formatDuration,
+  { order = layout.tracks.map((_, index) => index), formatTotal = formatDuration }: TimelineHtmlOptions = {},
+): TimelineHtml {
   const { origin, span, tracks } = layout;
   const format = (offset: number): string => escapeHtml(formatTime(offset, origin + offset));
   const range = durationRange(layout);
@@ -37,7 +49,10 @@ export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeForma
     const colorStyle = color === undefined ? '' : `;--track-color:${escapeHtml(color)}`;
     return (
       `<div data-track-row>` +
-      (subtitle === undefined ? '' : `<div data-subtitle aria-hidden="true">${escapeHtml(subtitle)}</div>`) +
+      (subtitle === undefined
+        ? ''
+        : `<div data-subtitle aria-hidden="true"><span data-subtitle-text>${escapeHtml(subtitle)}</span>` +
+          `<span data-track-total title="Total duration">${escapeHtml(formatTotal(trackDuration(items)))}</span></div>`) +
       `<div data-bar-frame><div data-bar-viewport><div data-bar-content>` +
       `<ol data-lane data-track="${track}"${color === undefined ? '' : ' data-colored'} style="--span:${span}${colorStyle}"${name === undefined ? '' : ` aria-label="${escapeHtml(name)}"`}>` +
       `${items.map(renderItem).join('')}</ol>` +
@@ -47,7 +62,7 @@ export function renderTimelineHtml(layout: TimelineLayout, formatTime: TimeForma
   };
 
   return {
-    bars: tracks.map(renderBar).join(''),
+    bars: order.map((track) => renderBar(tracks[track]!, track)).join(''),
     ruler: `<div data-ruler style="--span:${span}" aria-hidden="true"></div>`,
   };
 }

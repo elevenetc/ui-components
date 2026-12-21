@@ -10,6 +10,7 @@ import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.
 import { assertValidNodeRef, nodeInTracks, toggleNode, type NodeRef } from './nodeSelection.ts';
 import { renderDetailsHtml, renderSummaryHtml, renderTicksHtml, renderTimelineHtml } from './render.ts';
 import { matchNodes, normalizeQuery } from './search.ts';
+import { isSort, trackOrder, type TimelineSort } from './sort.ts';
 import { revealScroll, summarizeTimeline } from './summary.ts';
 import {
   hoverSelection,
@@ -48,6 +49,10 @@ export interface HighlightEventDetail {
   highlight: TimelineHighlight;
 }
 
+export interface SortEventDetail {
+  sort: TimelineSort;
+}
+
 // Distance between ruler marks; room for a label such as 12:34:56 plus breathing space
 const MIN_TICK_SPACING_PX = 80;
 
@@ -62,6 +67,13 @@ const SHELL_HTML =
   `<select data-highlight aria-label="Highlight" title="Highlight">` +
   `<option value="default">Default</option>` +
   `<option value="heatmap">Time heat-map</option>` +
+  `</select>` +
+  `</span>` +
+  // Hidden with a single track: there is nothing to reorder
+  `<span data-sort-field>` +
+  `<select data-sort aria-label="Sort tracks" title="Sort tracks">` +
+  `<option value="time">Sort by time</option>` +
+  `<option value="duration">Sort by total duration</option>` +
   `</select>` +
   `</span>` +
   `<div data-controls role="group" aria-label="Zoom">` +
@@ -100,6 +112,7 @@ export class TimelineElement extends HTMLElement {
   #searchQuery = '';
   #searchMatches: readonly NodeRef[] = [];
   #highlight: TimelineHighlight = 'default';
+  #sort: TimelineSort = 'time';
   /** Offsets covered by the rendered ticks; `null` forces a re-render. */
   #tickWindow: TickWindow | null = null;
   /** Last pointer x over the ruler (viewport px), `null` while the pointer is outside it. */
@@ -128,6 +141,8 @@ export class TimelineElement extends HTMLElement {
   readonly #zoomInButton: HTMLButtonElement;
   readonly #searchInput: HTMLInputElement;
   readonly #highlightSelect: HTMLSelectElement;
+  readonly #sortField: HTMLElement;
+  readonly #sortSelect: HTMLSelectElement;
   readonly #details: HTMLElement;
   readonly #detailsContent: HTMLElement;
   readonly #summary: HTMLElement;
@@ -154,6 +169,9 @@ export class TimelineElement extends HTMLElement {
     this.#searchInput.addEventListener('input', () => this.#onSearchInput());
     this.#highlightSelect = this.#root.querySelector('[data-highlight]')!;
     this.#highlightSelect.addEventListener('change', () => this.#onHighlightChange());
+    this.#sortField = this.#root.querySelector('[data-sort-field]')!;
+    this.#sortSelect = this.#root.querySelector('[data-sort]')!;
+    this.#sortSelect.addEventListener('change', () => this.#onSortChange());
     this.#details = this.#root.querySelector('[data-details]')!;
     this.#detailsContent = this.#root.querySelector('[data-details-content]')!;
     this.#summary = this.#root.querySelector('[data-summary]')!;
@@ -186,7 +204,7 @@ export class TimelineElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery', 'highlight', 'details', 'hideSearch', 'hideHighlight']);
+    upgradeProperties<TimelineElement>(this, ['tracks', 'nodes', 'formatTime', 'timeUnit', 'zoom', 'selectedTime', 'selectedNode', 'searchQuery', 'highlight', 'sort', 'details', 'hideSearch', 'hideHighlight', 'hideSort']);
     this.#resizeObserver.observe(this.#rulerViewport);
   }
 
@@ -242,8 +260,9 @@ export class TimelineElement extends HTMLElement {
       throw new RangeError(`timeUnit must be a positive finite number, got ${timeUnit}`);
     }
     this.#timeUnit = timeUnit;
-    this.#tickWindow = null;
-    this.#updateTicks();
+    // Track totals in the subtitles are formatted with it
+    this.#render(this.#tracks, this.#formatTime);
+    this.#paintSearch();
     this.#paintDetails();
   }
 
@@ -336,6 +355,29 @@ export class TimelineElement extends HTMLElement {
     this.#bars.setAttribute('data-highlight-mode', highlight);
   }
 
+  /** Track order: `'time'` (input order) or `'duration'` (shortest total node duration on top, longest at the bottom). */
+  get sort(): TimelineSort {
+    return this.#sort;
+  }
+
+  set sort(sort: TimelineSort) {
+    if (!isSort(sort)) throw new RangeError(`sort must be 'time' or 'duration', got ${String(sort)}`);
+    this.#sortSelect.value = sort;
+    if (sort === this.#sort) return;
+    this.#sort = sort;
+    this.#render(this.#tracks, this.#formatTime);
+    this.#paintSearch();
+  }
+
+  /** Hides the sort dropdown, e.g. when another component owns it. Reflects the `hide-sort` attribute. */
+  get hideSort(): boolean {
+    return this.hasAttribute('hide-sort');
+  }
+
+  set hideSort(hidden: boolean) {
+    this.toggleAttribute('hide-sort', hidden);
+  }
+
   zoomIn(): void {
     this.#applyZoom(this.#zoom * ZOOM_STEP);
   }
@@ -346,7 +388,12 @@ export class TimelineElement extends HTMLElement {
 
   #render(tracks: readonly TimelineTrack[], formatTime: TimeFormatter): void {
     const layout = composeTimeline(tracks);
-    const { bars, ruler } = renderTimelineHtml(layout, formatTime);
+    const { bars, ruler } = renderTimelineHtml(layout, formatTime, {
+      order: trackOrder(tracks, this.#sort),
+      // A duration, not a point in time: a custom formatTime may print clock times
+      formatTotal: (duration) => formatDuration(duration * this.#timeUnit),
+    });
+    this.#sortField.hidden = tracks.length < 2;
     // The ruler viewport survives re-renders, so it carries the scroll position over to the new bars
     const scrollLeft = this.#rulerViewport.scrollLeft;
     this.#bars.innerHTML = bars;
@@ -556,6 +603,17 @@ export class TimelineElement extends HTMLElement {
     );
   }
 
+  #onSortChange(): void {
+    this.sort = this.#sortSelect.value as TimelineSort;
+    this.dispatchEvent(
+      new CustomEvent<SortEventDetail>('sortchange', {
+        detail: { sort: this.#sort },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
   #updateSearch(): void {
     this.#searchMatches = matchNodes(this.#tracks, this.#searchQuery);
     this.#paintSearch();
@@ -579,8 +637,9 @@ export class TimelineElement extends HTMLElement {
     if (replay === this.#paintedReplay) return;
     this.#paintedReplay = replay;
     const at = replay === null ? null : replay - this.#origin;
-    this.#bars.querySelectorAll<HTMLElement>('[data-lane]').forEach((lane, track) => {
-      const starts = this.#starts[track] ?? [];
+    // Lanes are in display order, which differs from the input order when sorted
+    this.#bars.querySelectorAll<HTMLElement>('[data-lane]').forEach((lane) => {
+      const starts = this.#starts[Number(lane.dataset.track)] ?? [];
       Array.from(lane.children).forEach((node, index) => {
         node.toggleAttribute('data-pending', isPending(starts[index] ?? 0, at));
       });
@@ -754,5 +813,6 @@ declare global {
     nodeselect: CustomEvent<NodeSelectEventDetail>;
     searchchange: CustomEvent<SearchEventDetail>;
     highlightchange: CustomEvent<HighlightEventDetail>;
+    sortchange: CustomEvent<SortEventDetail>;
   }
 }

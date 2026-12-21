@@ -1,4 +1,4 @@
-import type { NodeRef, TimeFormatter, TimelineHighlight, TimelineNode, TimelineTrack } from '../../src/components/timeline/index.ts';
+import type { NodeRef, TimeFormatter, TimelineHighlight, TimelineNode, TimelineSort, TimelineTrack } from '../../src/components/timeline/index.ts';
 
 export interface DemoCase {
   title: string;
@@ -17,6 +17,8 @@ export interface DemoCase {
   selectedNode?: NodeRef;
   /** Highlight mode on load. */
   highlight?: TimelineHighlight;
+  /** Track order on load. */
+  sort?: TimelineSort;
   /** Search field text on load. */
   searchQuery?: string;
   /** Hides the search field (`hide-search`). */
@@ -152,6 +154,26 @@ export const demoCases: DemoCase[] = [
     note: 'Heat is rendered on every node, so switching mode is CSS-only.',
     highlight: 'heatmap',
     nodes: generateSequential(10_000, 4),
+  },
+  {
+    title: 'Sort: by total duration on load',
+    note: 'sort = "duration". Tracks are ordered by the sum of their node durations: shortest on top, longest at the bottom (test 199, build 120, deploy 105 here gives deploy, build, test). Ties keep the input order; selection and search still use input indices. Switch back with the Sort dropdown.',
+    sort: 'duration',
+    selectedNode: { track: 1, index: 1 },
+    searchQuery: 'o',
+    selectedTime: 150,
+    details: true,
+    tracks: ciTracks,
+  },
+  {
+    title: 'Sort: empty track and ties',
+    note: 'Switch to "Sort by total duration": the empty track (0) goes on top; "tie-a" and "tie-b" (both 20) keep their input order.',
+    tracks: [
+      { label: 'long', subtitle: 'long (60)', nodes: [{ name: 'whole', start: 0, end: 60 }] },
+      { label: 'tie-a', subtitle: 'tie-a (20)', nodes: [{ name: 'a1', start: 0, end: 10 }, { name: 'a2', start: 30, end: 40 }] },
+      { label: 'empty', subtitle: 'empty (0)', nodes: [] },
+      { label: 'tie-b', subtitle: 'tie-b (20)', nodes: [{ name: 'b', start: 20, end: 40 }] },
+    ],
   },
   {
     title: 'Invalid track colour',

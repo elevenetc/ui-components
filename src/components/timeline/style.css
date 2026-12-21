@@ -40,6 +40,9 @@
     --timeline-subtitle-font: 500 12px/1.2 system-ui, sans-serif;
     --timeline-subtitle-fg: light-dark(#4b5563, #b4bcc6);
     --timeline-subtitle-gap: 4px;
+    /* Total node duration on the right of the subtitle */
+    --timeline-track-total-font: var(--timeline-font);
+    --timeline-track-total-fg: var(--timeline-ruler-fg);
     /* Search field and its effect on nodes */
     --timeline-search-width: 180px;
     --timeline-search-bg: light-dark(#ffffff, #1f2329);
@@ -304,13 +307,29 @@
     gap: var(--timeline-subtitle-gap);
   }
 
-  /* Outside the scrollers: stays put on scroll and zoom */
+  /* Outside the scrollers: stays put on scroll and zoom. Subtitle on the left, track total on the right. */
   [data-subtitle] {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
     font: var(--timeline-subtitle-font);
     color: var(--timeline-subtitle-fg);
+    white-space: nowrap;
+  }
+
+  /* Truncated first: the total stays readable */
+  [data-subtitle-text] {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  [data-track-total] {
+    flex: none;
+    font: var(--timeline-track-total-font);
+    color: var(--timeline-track-total-fg);
+    font-variant-numeric: tabular-nums;
   }
 
   /* The track frame. It does not scroll, so its rounded corners stay put at any zoom. */
@@ -360,7 +379,8 @@
   }
 
   [data-search],
-  [data-highlight] {
+  [data-highlight],
+  [data-sort] {
     flex: 0 1 var(--timeline-search-width);
     min-width: 0;
     box-sizing: border-box;
@@ -384,12 +404,15 @@
   }
 
   :host([hide-search]) [data-search],
-  :host([hide-highlight]) [data-highlight-field] {
+  :host([hide-highlight]) [data-highlight-field],
+  :host([hide-sort]) [data-sort-field],
+  [data-sort-field][hidden] {
     display: none;
   }
 
   /* Wraps the select: a select can't hold the chevron pseudo-element, and the native arrow sits flush to the edge */
-  [data-highlight-field] {
+  [data-highlight-field],
+  [data-sort-field] {
     flex: 0 1 var(--timeline-select-width);
     min-width: 0;
     position: relative;
@@ -410,7 +433,8 @@
     }
   }
 
-  [data-highlight] {
+  [data-highlight],
+  [data-sort] {
     flex: 1;
     appearance: none;
     /* Room for the chevron, with the same inset on the right as the text has on the left */

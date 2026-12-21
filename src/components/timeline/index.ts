@@ -25,6 +25,7 @@ export {
   type HighlightEventDetail,
   type NodeSelectEventDetail,
   type SearchEventDetail,
+  type SortEventDetail,
   type TimeSelectEventDetail,
 } from './element.ts';
 export {
@@ -36,6 +37,7 @@ export {
   type TimelineHighlight,
 } from './heatmap.ts';
 export { matchNodes, normalizeQuery } from './search.ts';
+export { isSort, SORTS, trackDuration, trackOrder, type TimelineSort } from './sort.ts';
 export { nodeInTracks, sameNode, toggleNode, type NodeRef } from './nodeSelection.ts';
 export {
   hoverSelection,

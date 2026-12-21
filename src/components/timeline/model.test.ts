@@ -94,10 +94,25 @@ describe('composeTimeline: multiple tracks', () => {
         { nodes: [] },
       ]),
     );
-    expect(bars.match(/data-subtitle/g)).toHaveLength(2);
-    expect(bars).toContain('<div data-subtitle aria-hidden="true">VMs &lt;1&gt;</div><div data-bar-frame>');
+    expect(bars.match(/data-subtitle /g)).toHaveLength(2);
+    expect(bars).toContain('<span data-subtitle-text>VMs &lt;1&gt;</span>');
     expect(bars).toContain('aria-label="VMs &lt;1&gt;"');
     expect(bars).toContain('aria-label="mem"');
+  });
+
+  it('shows the total node duration on the right of the subtitle only', () => {
+    const { bars } = renderTimelineHtml(
+      composeTimeline([
+        { subtitle: 'VMs', nodes: [{ name: 'a', start: 0, end: 10 }, { name: 'b', start: 20, end: 25 }] },
+        { subtitle: 'idle', nodes: [] },
+        { label: 'no subtitle', nodes: [{ name: 'c', start: 0, end: 30 }] },
+      ]),
+      undefined,
+      { formatTotal: (duration) => `<${duration}>` },
+    );
+    expect(bars).toContain('<span data-subtitle-text>VMs</span><span data-track-total title="Total duration">&lt;15&gt;</span></div>');
+    expect(bars).toContain('<span data-subtitle-text>idle</span><span data-track-total title="Total duration">&lt;0&gt;</span></div>');
+    expect(bars.match(/data-track-total/g)).toHaveLength(2);
   });
 
   it('carries subtitles into the layout', () => {
@@ -108,6 +123,11 @@ describe('composeTimeline: multiple tracks', () => {
   it('tags each lane with its track index', () => {
     const { bars } = renderTimelineHtml(composeTimeline(tracks));
     expect(bars.match(/data-track="\d"/g)).toEqual(['data-track="0"', 'data-track="1"', 'data-track="2"']);
+  });
+
+  it('renders tracks in the given order, keeping their input index', () => {
+    const { bars } = renderTimelineHtml(composeTimeline(tracks), undefined, { order: [2, 0, 1] });
+    expect(bars.match(/data-track="\d"/g)).toEqual(['data-track="2"', 'data-track="0"', 'data-track="1"']);
   });
 });
 

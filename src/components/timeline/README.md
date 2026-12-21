@@ -18,7 +18,7 @@ document.body.append(timeline);
 
 | Member                       | Description                                                                              |
 |------------------------------|------------------------------------------------------------------------------------------|
-| `tracks`                     | `{ label?, subtitle?, color?, nodes: { name, start, end, metadata? }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar; `label` is the accessible name (defaults to `subtitle`); `color` is a CSS colour for the track's nodes (default `--timeline-node-bg`) |
+| `tracks`                     | `{ label?, subtitle?, color?, nodes: { name, start, end, metadata? }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar, with the track's total node duration on its right; `label` is the accessible name (defaults to `subtitle`); `color` is a CSS colour for the track's nodes (default `--timeline-node-bg`) |
 | `nodes`                      | Shorthand for a single track                                                             |
 | `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
@@ -35,6 +35,9 @@ document.body.append(timeline);
 | `highlight`                  | `'default'` or `'heatmap'`. Node colouring, also picked in the Highlight dropdown. See [Highlight](#highlight) |
 | `highlightchange` event      | `detail: { highlight }`. Fired when the user picks a mode in the dropdown                |
 | `hideHighlight` (`hide-highlight` attribute) | Hides the Highlight dropdown, e.g. when another component owns it and sets `highlight` |
+| `sort`                       | `'time'` or `'duration'`. Track order, also picked in the Sort dropdown. See [Sort](#sort) |
+| `sortchange` event           | `detail: { sort }`. Fired when the user picks an order in the dropdown                   |
+| `hideSort` (`hide-sort` attribute) | Hides the Sort dropdown, e.g. when another component owns it and sets `sort`       |
 
 ### Times
 
@@ -94,6 +97,25 @@ A dropdown between the search field and the zoom buttons switches the node colou
 The heat of every node is rendered up front, so switching modes is CSS-only. In heat-map mode, search matches use
 `--timeline-heatmap-match-ring` (blue), since the amber default ring disappears on mid-heat nodes.
 
+### Track total
+
+A track with a `subtitle` shows its total on the right of it: the sum of its node durations (overlaps count
+separately, the same value Sort by total duration uses), formatted like the other durations (`m:ss` on
+`value × timeUnit` seconds). Tracks without a subtitle have no header, so no total. A long subtitle is truncated first.
+
+### Sort
+
+A dropdown between the Highlight dropdown and the zoom buttons orders the tracks. It is hidden with fewer than two
+tracks.
+
+| Mode                   | Order                                                                                  |
+|------------------------|----------------------------------------------------------------------------------------|
+| Sort by time           | Input order of `tracks` (default)                                                       |
+| Sort by total duration | Sum of the track's node durations (overlaps count separately), shortest on top, longest at the bottom. Ties keep the input order; an empty track counts as 0 |
+
+Sorting only changes the display order. `selectedNode`, `searchMatches` and events keep referring to input positions
+in `tracks`. Changing the order re-renders the bars; zoom and scroll are kept.
+
 ### Details panel
 
 With the `details` attribute (or `timeline.details = true`), a panel sits to the right of the timeline, as tall as it.
@@ -152,6 +174,7 @@ Set these CSS variables on the host:
 - `--timeline-details-width`, `--timeline-details-gap` (between timeline and panel), `--timeline-details-title-font`,
   `--timeline-details-font`, `--timeline-details-key-fg`, `--timeline-details-value-fg`, `--timeline-details-empty-fg`
 - `--timeline-subtitle-font`, `--timeline-subtitle-fg`, `--timeline-subtitle-gap` (between subtitle and its bar)
+- `--timeline-track-total-font`, `--timeline-track-total-fg` (total duration on the right of the subtitle)
 - `--timeline-node-pending-opacity` (nodes after the pinned time)
 - `--timeline-cursor-width`, `--timeline-cursor-hover`, `--timeline-cursor-pinned`, `--timeline-cursor-hit-slop`
   (clickable width on each side of the pinned line)
@@ -170,6 +193,7 @@ Set these CSS variables on the host:
 | `summary.ts`    | Totals, longest/shortest node, scroll that reveals a node             |
 | `search.ts`     | Query normalization, node name matching                               |
 | `heatmap.ts`    | Highlight modes, duration range and per-node heat                     |
+| `sort.ts`       | Sort modes, track total duration and display order                    |
 | `format.ts`     | Default time formatter                                                |
 | `element.ts`    | Custom element: shell, state, measuring, scroll sync, wheel           |
 | `style.css`     | All styling; geometry from CSS variables                              |
