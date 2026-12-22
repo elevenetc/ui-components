@@ -7,9 +7,9 @@ import { horizontalWheelDelta } from '../../shared/wheel.ts';
 import { HIDDEN, joinAttribute, resolveCollisions, timesFit } from './collisions.ts';
 import { formatDuration, type TimeFormatter } from './format.ts';
 import { isHighlight, type TimelineHighlight } from './heatmap.ts';
-import { composeTimeline, type TimelineNode, type TimelineTrack } from './model.ts';
+import { composeTimeline, isOpen, latestTime, nodeEnds, type TimelineNode, type TimelineTrack } from './model.ts';
 import { assertValidNodeRef, nodeInTracks, toggleNode, type NodeRef } from './nodeSelection.ts';
-import { renderDetailsHtml, renderSummaryHtml, renderTicksHtml, renderTimelineHtml } from './render.ts';
+import { OPEN_END, renderDetailsHtml, renderSummaryHtml, renderTicksHtml, renderTimelineHtml } from './render.ts';
 import { matchNodes, normalizeQuery } from './search.ts';
 import { isSort, trackOrder, type TimelineSort } from './sort.ts';
 import { revealScroll, summarizeTimeline } from './summary.ts';
@@ -108,6 +108,10 @@ export class TimelineElement extends HTMLElement {
   #zoom = 1;
   #origin = 0;
   #span = 1;
+  /** Latest start or end, absolute: open nodes without a later neighbour have run at least until then. */
+  #latest = 0;
+  /** `nodeEnds` of every track, `[track][input index]`. */
+  #ends: readonly (readonly (number | null)[])[] = [];
   /** No nodes at all: the ruler stays blank instead of showing the fallback span. */
   #empty = true;
   #selection: TimeSelection = NO_SELECTION;
@@ -424,6 +428,8 @@ export class TimelineElement extends HTMLElement {
     if (scrollLeft > 0) this.#scrollSync.scrollTo(scrollLeft);
     this.#origin = layout.origin;
     this.#span = layout.span;
+    this.#latest = latestTime(tracks);
+    this.#ends = tracks.map(({ nodes }) => nodeEnds(nodes));
     this.#empty = layout.tracks.every((track) => track.items.length === 0);
     this.#tickWindow = null;
     this.#cursorLayer.style.setProperty('--span', String(layout.span));
@@ -569,7 +575,7 @@ export class TimelineElement extends HTMLElement {
     const ref = this.#selectedNode;
     const node = ref === null ? undefined : this.#tracks[ref.track]?.nodes[ref.index];
     this.#details.toggleAttribute('data-has-node', node !== undefined);
-    if (node === undefined) {
+    if (ref === null || node === undefined) {
       this.#detailsContent.replaceChildren();
       this.#paintSummary();
       return;
@@ -578,10 +584,18 @@ export class TimelineElement extends HTMLElement {
     this.#detailsContent.innerHTML = renderDetailsHtml({
       name: node.name,
       from: format(node.start),
-      to: format(node.end),
-      duration: formatDuration((node.end - node.start) * this.#timeUnit),
+      to: node.end === undefined || node.end === null ? OPEN_END : format(node.end),
+      duration: this.#nodeDuration(node, ref),
       metadata: node.metadata,
     });
+  }
+
+  // Durations, not points in time: a custom formatTime may print clock times, so the default formatter is used.
+  // The real end of an open node is unknown: it counts up to the next node of its track or the latest time, as a minimum.
+  #nodeDuration(node: TimelineNode, { track, index }: NodeRef): string {
+    const end = this.#ends[track]?.[index] ?? this.#latest;
+    const duration = formatDuration((end - node.start) * this.#timeUnit);
+    return isOpen(node) ? `\u2265 ${duration}` : duration;
   }
 
   // Durations, not points in time: a custom formatTime may print clock times, so the default formatter is used
@@ -590,7 +604,7 @@ export class TimelineElement extends HTMLElement {
     const duration = (value: number): string => formatDuration(value * this.#timeUnit);
     const summaryNode = (ref: NodeRef | null) => {
       const node = ref === null ? undefined : this.#tracks[ref.track]?.nodes[ref.index];
-      return node === undefined ? null : { name: node.name, duration: duration(node.end - node.start) };
+      return ref === null || node === undefined ? null : { name: node.name, duration: this.#nodeDuration(node, ref) };
     };
     this.#summary.innerHTML = renderSummaryHtml({
       total: duration(total),

@@ -1,8 +1,10 @@
 import { escapeHtml } from '../../shared/html.ts';
 import { formatDuration, type TimeFormatter } from './format.ts';
 import { durationHeat, durationRange } from './heatmap.ts';
-import type { TimelineItem, TimelineLayout, TrackLayout } from './model.ts';
-import { trackDuration } from './sort.ts';
+import { itemDuration, type TimelineItem, type TimelineLayout, type TrackLayout } from './model.ts';
+
+/** Stands in for the end time of a node without an end. */
+export const OPEN_END = 'no end';
 
 export interface TimelineHtmlOptions {
   /** Input track positions in display order (see `trackOrder`); `data-track` keeps the input position. */
@@ -27,18 +29,23 @@ export function renderTimelineHtml(
   formatTime: TimeFormatter = formatDuration,
   { order = layout.tracks.map((_, index) => index), formatTotal = formatDuration }: TimelineHtmlOptions = {},
 ): TimelineHtml {
-  const { origin, span, tracks } = layout;
+  const { origin, span, latest, tracks } = layout;
   const format = (offset: number): string => escapeHtml(formatTime(offset, origin + offset));
   const range = durationRange(layout);
   // Always rendered, so switching to the heatmap is a CSS-only change; rounded to keep the HTML small
-  const heat = (start: number, end: number): number =>
-    range === null ? 0 : Math.round(durationHeat(end - start, range) * 1000) / 1000;
-  const renderItem = ({ name, index, start, end }: TimelineItem): string => {
+  const heat = (item: TimelineItem): number =>
+    range === null ? 0 : Math.round(durationHeat(itemDuration(item, latest), range) * 1000) / 1000;
+  const trackTotal = (items: readonly TimelineItem[]): number =>
+    items.reduce((sum, item) => sum + itemDuration(item, latest), 0);
+  const renderItem = (item: TimelineItem): string => {
+    const { name, index, start, end, open } = item;
     const label = escapeHtml(name);
-    const [from, to] = [format(start), format(end)];
+    const from = format(start);
+    // An open node's end is only where the timeline stops, not a real time: it is left blank
+    const to = open ? '' : format(end);
     return (
-      `<li data-timeline-node data-index="${index}" title="${label} (${from} – ${to})" ` +
-      `style="--start:${start};--end:${end};--heat:${heat(start, end)}">` +
+      `<li data-timeline-node data-index="${index}"${open ? ' data-open' : ''} title="${label} (${from} – ${open ? OPEN_END : to})" ` +
+      `style="--start:${start};--end:${end};--heat:${heat(item)}">` +
       `<span data-label>${label}</span>` +
       `<span data-times><span data-time="start">${from}</span><span data-time="end">${to}</span></span>` +
       `</li>`
@@ -52,7 +59,7 @@ export function renderTimelineHtml(
       (subtitle === undefined
         ? ''
         : `<div data-subtitle aria-hidden="true"><span data-subtitle-text>${escapeHtml(subtitle)}</span>` +
-          `<span data-track-total title="Total duration">${escapeHtml(formatTotal(trackDuration(items)))}</span></div>`) +
+          `<span data-track-total title="Total duration">${escapeHtml(formatTotal(trackTotal(items)))}</span></div>`) +
       `<div data-bar-frame><div data-bar-viewport><div data-bar-content>` +
       `<ol data-lane data-track="${track}"${color === undefined ? '' : ' data-colored'} style="--span:${span}${colorStyle}"${name === undefined ? '' : ` aria-label="${escapeHtml(name)}"`}>` +
       `${items.map(renderItem).join('')}</ol>` +

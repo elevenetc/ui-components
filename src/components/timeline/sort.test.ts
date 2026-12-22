@@ -14,6 +14,14 @@ describe('trackDuration', () => {
     expect(trackDuration(track([0, 10], [5, 15]).nodes)).toBe(20);
   });
 
+  it('runs open nodes up to the given latest time', () => {
+    expect(trackDuration([{ start: 0, end: 10 }, { start: 5 }], 30)).toBe(35);
+  });
+
+  it('runs a followed open node up to the next node', () => {
+    expect(trackDuration([{ start: 0 }, { start: 4, end: 6 }], 30)).toBe(6);
+  });
+
   it('is 0 for an empty track', () => {
     expect(trackDuration([])).toBe(0);
   });
@@ -32,6 +40,11 @@ describe('trackOrder', () => {
 
   it('keeps the input order on ties', () => {
     expect(trackOrder([track([0, 5]), track([10, 15]), track([0, 1])], 'duration')).toEqual([2, 0, 1]);
+  });
+
+  it('runs open nodes up to the latest time across all tracks', () => {
+    const tracks = [{ nodes: [{ name: 'open', start: 90 }] }, track([0, 5]), track([0, 100])];
+    expect(trackOrder(tracks, 'duration')).toEqual([1, 0, 2]);
   });
 
   it('handles no tracks', () => {

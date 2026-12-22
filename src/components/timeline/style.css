@@ -51,6 +51,10 @@
     --timeline-node-match-ring: light-dark(#f59f00, #ffd43b);
     --timeline-node-dimmed-opacity: 0.3;
     --timeline-node-pending-opacity: 0.3;
+    /* Node without an end: solid up to this point, then fades out towards the end of the timeline */
+    --timeline-node-open-solid: 30%;
+    /* How much of the node colour is left at the right edge */
+    --timeline-node-open-fade: 0%;
     /* Heatmap highlight: shortest node (cold) -> mid -> longest node (hot) */
     --timeline-heatmap-cold: light-dark(#2f9e44, #37b24d);
     --timeline-heatmap-mid: light-dark(#f08c00, #f59f00);
@@ -574,6 +578,25 @@
       var(--timeline-heatmap-hot) calc(clamp(0, var(--heat, 0) * 2 - 1, 1) * 100%),
       color-mix(in oklch, var(--timeline-heatmap-mid) calc(clamp(0, var(--heat, 0) * 2, 1) * 100%), var(--timeline-heatmap-cold))
     );
+  }
+
+  /* No end yet: the colour fades out to the right, so the node reads as "still running". After the heatmap, so it
+     fades whatever colour the node has. */
+  [data-timeline-node][data-open] {
+    --node-fill: var(--node-bg);
+    background: linear-gradient(
+      to right,
+      var(--node-fill) var(--timeline-node-open-solid),
+      color-mix(in srgb, var(--node-fill) var(--timeline-node-open-fade), transparent)
+    );
+
+    &:hover {
+      --node-fill: var(--node-hover-bg);
+    }
+
+    &[data-selected] {
+      --node-fill: var(--node-selected-bg);
+    }
   }
 
   /* Search: matches get a ring, the rest fade out but stay in place and clickable */

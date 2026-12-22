@@ -25,6 +25,19 @@ describe('summarizeTimeline', () => {
     expect(summary.shortest).toEqual({ track: 0, index: 1 });
   });
 
+  it('counts open nodes up to the latest time', () => {
+    const summary = summarizeTimeline([
+      { nodes: [{ name: 'a', start: 10, end: 20 }] },
+      { nodes: [{ name: 'open', start: 0 }, { name: 'b', start: 30, end: 31 }] },
+    ]);
+    expect(summary).toEqual({ total: 31, count: 3, longest: { track: 1, index: 0 }, shortest: { track: 1, index: 1 } });
+  });
+
+  it('counts a followed open node up to the next node of its track', () => {
+    const summary = summarizeTimeline([{ nodes: [{ name: 'open', start: 0 }, { name: 'next', start: 2, end: 30 }] }]);
+    expect(summary).toMatchObject({ total: 30, longest: { track: 0, index: 1 }, shortest: { track: 0, index: 0 } });
+  });
+
   it('is empty without nodes', () => {
     expect(summarizeTimeline([{ nodes: [] }, { nodes: [] }])).toEqual({
       total: 0,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeTimeline, type TimelineNode } from './model.ts';
+import { composeTimeline, itemDuration, nodeEnds, OPEN_TAIL, type TimelineNode } from './model.ts';
 import { renderTicksHtml, renderTimelineHtml } from './render.ts';
 
 const single = (nodes: readonly TimelineNode[]) => composeTimeline([{ nodes }]);
@@ -49,6 +49,120 @@ describe('composeTimeline: single track', () => {
   it('rejects invalid nodes', () => {
     expect(() => single([{ name: 'x', start: 5, end: 1 }])).toThrow(RangeError);
     expect(() => single([{ name: 'x', start: Number.NaN, end: 1 }])).toThrow(RangeError);
+  });
+});
+
+describe('composeTimeline: nodes without an end', () => {
+  it('runs the last open node past the latest known time by OPEN_TAIL of the range and marks open nodes', () => {
+    const layout = single([
+      { name: 'done', start: 0, end: 30 },
+      { name: 'running', start: 10 },
+      { name: 'null end', start: 20, end: null },
+    ]);
+    expect(layout.latest).toBe(30);
+    expect(layout.span).toBe(30 * (1 + OPEN_TAIL));
+    expect(layout.tracks[0]!.items).toEqual([
+      { name: 'done', index: 0, start: 0, end: 30 },
+      // Followed by "null end": fades out where it starts
+      { name: 'running', index: 1, start: 10, end: 20, open: true },
+      { name: 'null end', index: 2, start: 20, end: layout.span, open: true },
+    ]);
+  });
+
+  it('counts the latest start too, so an open node starting last still has a length', () => {
+    const layout = composeTimeline([
+      { nodes: [{ name: 'a', start: 0, end: 5 }] },
+      { nodes: [{ name: 'late', start: 10 }] },
+    ]);
+    expect(layout.latest).toBe(10);
+    expect(layout.tracks[1]!.items[0]).toEqual({ name: 'late', index: 0, start: 10, end: 11, open: true });
+  });
+
+  it('adds no tail without open nodes', () => {
+    expect(single([{ name: 'a', start: 0, end: 30 }]).span).toBe(30);
+  });
+
+  it('accepts a timeline of open nodes starting at one time', () => {
+    const layout = single([{ name: 'only', start: 4 }]);
+    expect(layout).toMatchObject({ origin: 4, latest: 0, span: 1 });
+    expect(layout.tracks[0]!.items).toEqual([{ name: 'only', index: 0, start: 0, end: 1, open: true }]);
+  });
+
+  it('fades an open node out at the next later-starting node of its track, adding no tail', () => {
+    const layout = composeTimeline([
+      {
+        nodes: [
+          { name: 'deploy', start: 50, end: 60 },
+          { name: 'smoke', start: 20 },
+          { name: 'staging', start: 0, end: 20 },
+          { name: 'verify', start: 70, end: 80 },
+        ],
+      },
+      { nodes: [{ name: 'other track', start: 30, end: 40 }] },
+    ]);
+    expect(layout.span).toBe(80);
+    expect(layout.tracks[0]!.items.map(({ name, end, open }) => ({ name, end, open }))).toEqual([
+      { name: 'staging', end: 20, open: undefined },
+      { name: 'smoke', end: 50, open: true },
+      { name: 'deploy', end: 60, open: undefined },
+      { name: 'verify', end: 80, open: undefined },
+    ]);
+  });
+
+  it('measures a followed open item up to its next node', () => {
+    const layout = single([{ name: 'open', start: 0 }, { name: 'next', start: 4, end: 5 }, { name: 'late', start: 9, end: 10 }]);
+    expect(itemDuration(layout.tracks[0]!.items[0]!, layout.latest)).toBe(4);
+  });
+
+  it('still rejects a non-finite end', () => {
+    expect(() => single([{ name: 'x', start: 0, end: Number.NaN }])).toThrow('end must be a finite number, null or missing');
+  });
+
+  it('measures an open item up to the latest known time, not its drawn end', () => {
+    const layout = single([{ name: 'a', start: 0, end: 10 }, { name: 'b', start: 4 }]);
+    const [a, b] = layout.tracks[0]!.items;
+    expect(itemDuration(a!, layout.latest)).toBe(10);
+    expect(itemDuration(b!, layout.latest)).toBe(6);
+  });
+
+  it('renders open nodes with data-open, a blank end time and "no end" in the tooltip', () => {
+    const { bars } = renderTimelineHtml(single([{ name: 'a', start: 0, end: 10 }, { name: 'b', start: 5 }]));
+    expect(bars).toContain('<li data-timeline-node data-index="1" data-open title="b (0:05 – no end)" style="--start:5;--end:11;--heat:0">');
+    expect(bars).toContain('<span data-time="start">0:05</span><span data-time="end"></span>');
+    expect(bars.match(/data-open/g)).toHaveLength(1);
+  });
+
+  it('uses known durations for the track total and heat', () => {
+    const { bars } = renderTimelineHtml(
+      composeTimeline([{ subtitle: 't', nodes: [{ name: 'a', start: 0, end: 10 }, { name: 'b', start: 0 }, { name: 'c', start: 8, end: 10 }] }]),
+      undefined,
+      { formatTotal: String },
+    );
+    // a 10 + b (open, up to c) 8 + c 2
+    expect(bars).toContain('title="Total duration">20</span>');
+    expect(bars).toContain('--heat:1">');
+  });
+});
+
+describe('nodeEnds', () => {
+  it('keeps own ends', () => {
+    expect(nodeEnds([{ start: 0, end: 5 }, { start: 3, end: 4 }])).toEqual([5, 4]);
+  });
+
+  it('ends an open node at the closest later start, whatever the input order', () => {
+    expect(nodeEnds([{ start: 30, end: 40 }, { start: 0 }, { start: 10, end: 12 }, { start: 10 }])).toEqual([40, 10, 12, 30]);
+  });
+
+  it('skips nodes sharing the start and leaves the last open nodes null', () => {
+    expect(nodeEnds([{ start: 5 }, { start: 5, end: null }, { start: 5, end: 9 }])).toEqual([null, null, 9]);
+  });
+
+  it('chains consecutive open nodes', () => {
+    expect(nodeEnds([{ start: 0 }, { start: 2 }, { start: 7 }])).toEqual([2, 7, null]);
+  });
+
+  it('handles no nodes', () => {
+    expect(nodeEnds([])).toEqual([]);
   });
 });
 

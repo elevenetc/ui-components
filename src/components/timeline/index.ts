@@ -1,5 +1,10 @@
 export {
   composeTimeline,
+  isOpen,
+  itemDuration,
+  latestTime,
+  nodeEnds,
+  OPEN_TAIL,
   type TimelineItem,
   type TimelineLayout,
   type TimelineNode,
@@ -7,6 +12,7 @@ export {
   type TrackLayout,
 } from './model.ts';
 export {
+  OPEN_END,
   renderDetailsHtml,
   renderSummaryHtml,
   renderTicksHtml,

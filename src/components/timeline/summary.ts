@@ -1,8 +1,8 @@
-import type { TimelineTrack } from './model.ts';
+import { latestTime, nodeEnds, type TimelineTrack } from './model.ts';
 import type { NodeRef } from './nodeSelection.ts';
 
 export interface TimelineSummary {
-  /** Earliest start to latest end across all tracks, in the input's units; 0 without nodes. */
+  /** Earliest start to latest start or end across all tracks, in the input's units; 0 without nodes. */
   total: number;
   /** Nodes in all tracks. */
   count: number;
@@ -12,21 +12,22 @@ export interface TimelineSummary {
   shortest: NodeRef | null;
 }
 
+/** Open nodes count up to the next node of their track (see `nodeEnds`), or else up to the latest time. */
 export function summarizeTimeline(tracks: readonly TimelineTrack[]): TimelineSummary {
+  const max = latestTime(tracks);
   let count = 0;
   let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
   let longest: NodeRef | null = null;
   let shortest: NodeRef | null = null;
   let longestDuration = Number.NEGATIVE_INFINITY;
   let shortestDuration = Number.POSITIVE_INFINITY;
   // One pass instead of flatMap + sorts: large timelines hold thousands of nodes
   for (const [track, { nodes }] of tracks.entries()) {
-    for (const [index, { start, end }] of nodes.entries()) {
+    const ends = nodeEnds(nodes);
+    for (const [index, { start }] of nodes.entries()) {
       count += 1;
       min = Math.min(min, start);
-      max = Math.max(max, end);
-      const duration = end - start;
+      const duration = (ends[index] ?? max) - start;
       if (duration > longestDuration) {
         longest = { track, index };
         longestDuration = duration;

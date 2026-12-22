@@ -127,6 +127,39 @@ export const demoCases: DemoCase[] = [
     tracks: ciTracks,
   },
   {
+    title: 'Nodes without an end',
+    // end missing (or null): the node started but never finished. It fades out right before the next node of its track
+    // starts (smoke, verify), or runs past the latest time to the end of the timeline when nothing follows (integration,
+    // production). Its end time is blank, the details say "no end" and "≥" the duration. Two open nodes in a row
+    // (smoke, canary) chain. Also with track colours, in the heat-map (switch the dropdown) and selected (smoke).
+    details: true,
+    selectedNode: { track: 2, index: 1 },
+    tracks: [
+      ciTracks[0]!,
+      { ...ciTracks[1]!, nodes: [{ name: 'unit', start: 96, end: 160 }, { name: 'integration (no end)', start: 125 }] },
+      {
+        label: 'deploy',
+        nodes: [
+          { name: 'staging', start: 265, end: 300 },
+          { name: 'smoke (no end)', start: 300 },
+          { name: 'canary (null end)', start: 315, end: null },
+          { name: 'production', start: 330, end: 360 },
+          { name: 'verify (no end)', start: 360 },
+          { name: 'notify', start: 372, end: 382 },
+          { name: 'cleanup (no end)', start: 385 },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Node without an end at the very end',
+    // The open node starts at the latest time on the timeline: it has no length, so it shows at the minimum width.
+    nodes: [
+      { name: 'build', start: 0, end: 40 },
+      { name: 'deploy', start: 40 },
+    ],
+  },
+  {
     title: 'Highlight: time heat-map on load',
     // highlight = "heatmap". Shortest node green, longest red, linear in between across all tracks; overrides track
     // colours. Switch with the Highlight dropdown.

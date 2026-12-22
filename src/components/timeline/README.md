@@ -18,7 +18,7 @@ document.body.append(timeline);
 
 | Member                       | Description                                                                              |
 |------------------------------|------------------------------------------------------------------------------------------|
-| `tracks`                     | `{ label?, subtitle?, color?, nodes: { name, start, end, metadata? }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar, with the track's total node duration on its right; `label` is the accessible name (defaults to `subtitle`); `color` is a CSS colour for the track's nodes (default `--timeline-node-bg`) |
+| `tracks`                     | `{ label?, subtitle?, color?, nodes: { name, start, end?, metadata? }[] }[]`. Stacked bars sharing time, ruler, zoom and scroll. `subtitle` is a visible heading above the bar, with the track's total node duration on its right; `label` is the accessible name (defaults to `subtitle`); `color` is a CSS colour for the track's nodes (default `--timeline-node-bg`) |
 | `nodes`                      | Shorthand for a single track                                                             |
 | `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
@@ -48,6 +48,21 @@ times don't fit side by side, both are hidden; the tooltip always has name and t
 The ruler shows regular ticks at a round step (1-2-5 below a second, 1/2/5/10/15/30 s, minutes and hours, then days),
 at least 80 px apart at the current width and zoom. Ticks count from the earliest start (`offset`). Only the visible
 range ± one viewport is rendered, so deep zoom stays cheap.
+
+### Nodes without an end
+
+`end` is optional: a node that started but has no end event yet (`end` missing or `null`) is *open*. It is drawn
+with a gradient: solid up to `--timeline-node-open-solid` of its width, then fading to `--timeline-node-open-fade` of
+its colour at the right edge.
+
+| Aspect      | Open node                                                                                     |
+|-------------|-----------------------------------------------------------------------------------------------|
+| Drawn end   | Start of the next node of its track that starts later: it fades out right before it. With none, the end of the timeline: then the timeline runs past the latest known start or end by 10% of its range (`OPEN_TAIL`), so an open node that starts last still has a length |
+| Durations   | Counted up to that drawn end, but never into the tail: heat-map, track total, Sort, summary (`nodeEnds`, `itemDuration`) |
+| Times       | End time on the node is blank; tooltip and details panel show "no end", the details duration is prefixed with `≥` |
+
+Nodes sharing the open node's start don't end it. Nodes that started earlier and are still running don't either: they
+overlap it like any other overlapping nodes.
 
 ### Time cursor
 
@@ -179,6 +194,7 @@ Set these CSS variables on the host:
 - `--timeline-subtitle-font`, `--timeline-subtitle-fg`, `--timeline-subtitle-gap` (between subtitle and its bar)
 - `--timeline-track-total-font`, `--timeline-track-total-fg` (total duration on the right of the subtitle)
 - `--timeline-node-pending-opacity` (nodes after the pinned time)
+- `--timeline-node-open-solid`, `--timeline-node-open-fade` (gradient of nodes without an end)
 - `--timeline-cursor-width`, `--timeline-cursor-hover`, `--timeline-cursor-pinned`, `--timeline-cursor-hit-slop`
   (clickable width on each side of the pinned line)
 
