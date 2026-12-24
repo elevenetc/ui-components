@@ -26,3 +26,7 @@ import { defineGraphElement } from 'graph-timeline/graph';
 
 - [Component guidelines](docs/component-guidelines.md): how components are built here.
 - [AGENTS.md](AGENTS.md): repo layout and the checklist for adding a component.
+
+## License
+
+[MIT](LICENSE)
