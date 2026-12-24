@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maxZoomFor, MAX_CONTENT_PX } from './zoom.ts';
+import { maxZoomFor, MAX_CONTENT_PX } from './axisZoom.ts';
 
 describe('maxZoomFor', () => {
   it('returns the largest power of two that keeps content under the cap', () => {

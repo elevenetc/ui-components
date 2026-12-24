@@ -7,9 +7,9 @@
     /* Distance between touching nodes; defaults to the track padding so all spacing is uniform */
     --timeline-gap: var(--timeline-padding);
     --timeline-font: 12px/1 system-ui, sans-serif;
-    --timeline-track-bg: light-dark(#eef0f3, #1f2329);
-    --timeline-track-border: light-dark(#d4d8de, #343a42);
-    --timeline-node-bg: light-dark(#4c7cf0, #3d6ad6);
+    --timeline-track-bg: var(--ui-inset-bg);
+    --timeline-track-border: var(--ui-border);
+    --timeline-node-bg: var(--ui-accent);
     --timeline-node-fg: light-dark(#ffffff, #f5f7fa);
     --timeline-node-hover-bg: color-mix(in lab, var(--timeline-node-bg), white 18%);
     --timeline-node-selected-bg: color-mix(in lab, var(--timeline-node-bg), black 22%);
@@ -17,38 +17,38 @@
     --timeline-node-selected-ring-width: 2px;
     --timeline-node-time-font: 10px/1 system-ui, sans-serif;
     --timeline-node-time-fg: color-mix(in srgb, var(--timeline-node-fg) 75%, transparent);
-    --timeline-node-radius: 4px;
+    --timeline-node-radius: var(--ui-control-radius);
     /* Vertical distance between stacked tracks */
     --timeline-track-gap: 4px;
     --timeline-ruler-height: 16px;
     --timeline-ruler-font: 11px/1 system-ui, sans-serif;
-    --timeline-ruler-fg: light-dark(#6b7280, #9aa3ae);
+    --timeline-ruler-fg: var(--ui-muted-fg);
     --timeline-ruler-line: light-dark(#b8bec7, #4a525c);
     --timeline-cursor-width: 1px;
     --timeline-cursor-hit-slop: 4px;
     --timeline-cursor-hover: light-dark(#6b7280, #9aa3ae);
     --timeline-cursor-pinned: light-dark(#e03131, #ff6b6b);
     /* Panel holding the title, zoom controls, tracks and ruler */
-    --timeline-panel-bg: light-dark(#f8f9fb, #2a2f36);
+    --timeline-panel-bg: var(--ui-panel-bg);
     --timeline-panel-border: var(--timeline-track-border);
-    --timeline-panel-padding: 10px;
-    --timeline-panel-radius: 10px;
-    --timeline-title-font: 600 14px/1.2 system-ui, sans-serif;
-    --timeline-title-fg: light-dark(#1f2329, #e6e9ee);
-    --timeline-control-size: 24px;
+    --timeline-panel-padding: var(--ui-padding);
+    --timeline-panel-radius: var(--ui-radius);
+    --timeline-title-font: var(--ui-heading-font);
+    --timeline-title-fg: var(--ui-fg);
+    --timeline-control-size: var(--ui-control-size);
     /* Per-track heading above its bar */
-    --timeline-subtitle-font: 500 12px/1.2 system-ui, sans-serif;
-    --timeline-subtitle-fg: light-dark(#4b5563, #b4bcc6);
+    --timeline-subtitle-font: var(--ui-subheading-font);
+    --timeline-subtitle-fg: var(--ui-subtle-fg);
     --timeline-subtitle-gap: 4px;
     /* Total node duration on the right of the subtitle */
     --timeline-track-total-font: var(--timeline-font);
     --timeline-track-total-fg: var(--timeline-ruler-fg);
     /* Search field and its effect on nodes */
-    --timeline-search-width: 180px;
-    --timeline-search-bg: light-dark(#ffffff, #1f2329);
+    --timeline-search-width: var(--ui-field-width);
+    --timeline-search-bg: var(--ui-field-bg);
     --timeline-search-fg: var(--timeline-title-fg);
     --timeline-search-border: var(--timeline-track-border);
-    --timeline-node-match-ring: light-dark(#f59f00, #ffd43b);
+    --timeline-node-match-ring: var(--ui-match-ring);
     --timeline-node-dimmed-opacity: 0.3;
     --timeline-node-pending-opacity: 0.3;
     /* Node without an end: solid up to this point, then fades out towards the end of the timeline */
@@ -70,6 +70,16 @@
     --timeline-details-key-fg: var(--timeline-ruler-fg);
     --timeline-details-value-fg: var(--timeline-title-fg);
     --timeline-details-empty-fg: var(--timeline-ruler-fg);
+
+    /* Shared header controls (ui.css) follow the timeline's theming variables */
+    --control-font: var(--timeline-font);
+    --control-size: var(--timeline-control-size);
+    --control-radius: var(--timeline-node-radius);
+    --control-fg: var(--timeline-ruler-fg);
+    --control-accent: var(--timeline-node-bg);
+    --control-field-bg: var(--timeline-search-bg);
+    --control-field-fg: var(--timeline-search-fg);
+    --control-field-border: var(--timeline-search-border);
 
     display: block;
     color-scheme: light dark;
@@ -376,6 +386,8 @@
   [data-ruler-viewport] {
     overflow-x: auto;
     overflow-y: hidden;
+    /* No rubber-band bounce (macOS): the bars and the ruler scroll in sync and must not drift apart at the ends */
+    overscroll-behavior-x: none;
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
@@ -401,35 +413,13 @@
     overflow: clip;
   }
 
-  [data-controls] {
-    flex: none;
-    display: flex;
-    gap: 2px;
+  [data-search] {
+    flex: 0 1 var(--timeline-search-width);
   }
 
-  [data-search],
-  [data-highlight],
-  [data-sort] {
-    flex: 0 1 var(--timeline-search-width);
-    min-width: 0;
-    box-sizing: border-box;
-    height: var(--timeline-control-size);
-    margin: 0;
-    padding-inline: 8px;
-    border: 1px solid var(--timeline-search-border);
-    border-radius: var(--timeline-node-radius);
-    background: var(--timeline-search-bg);
-    color: var(--timeline-search-fg);
-    font: var(--timeline-font);
-
-    &::placeholder {
-      color: var(--timeline-ruler-fg);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--timeline-node-bg);
-      outline-offset: -1px;
-    }
+  [data-highlight-field],
+  [data-sort-field] {
+    flex-basis: var(--timeline-select-width);
   }
 
   :host([hide-search]) [data-search],
@@ -437,73 +427,6 @@
   :host([hide-sort]) [data-sort-field],
   [data-sort-field][hidden] {
     display: none;
-  }
-
-  /* Wraps the select: a select can't hold the chevron pseudo-element, and the native arrow sits flush to the edge */
-  [data-highlight-field],
-  [data-sort-field] {
-    flex: 0 1 var(--timeline-select-width);
-    min-width: 0;
-    position: relative;
-    display: flex;
-
-    /* Chevron in the field's text colour, inset like the text */
-    &::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      right: 10px;
-      width: 5px;
-      height: 5px;
-      border-right: 1.5px solid var(--timeline-ruler-fg);
-      border-bottom: 1.5px solid var(--timeline-ruler-fg);
-      transform: translateY(-70%) rotate(45deg);
-      pointer-events: none;
-    }
-  }
-
-  [data-highlight],
-  [data-sort] {
-    flex: 1;
-    appearance: none;
-    /* Room for the chevron, with the same inset on the right as the text has on the left */
-    padding-right: 26px;
-    /* Muted like the search placeholder: the mode is a secondary control */
-    color: var(--timeline-ruler-fg);
-    cursor: pointer;
-  }
-
-  [data-zoom] {
-    all: unset;
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    min-width: var(--timeline-control-size);
-    height: var(--timeline-control-size);
-    padding-inline: 4px;
-    border-radius: var(--timeline-node-radius);
-    color: var(--timeline-ruler-fg);
-    font: 16px/1 system-ui, sans-serif;
-    cursor: pointer;
-
-    &[data-zoom='fit'] {
-      font-size: 11px;
-    }
-
-    &:hover:not(:disabled) {
-      background: color-mix(in lab, var(--timeline-node-bg) 18%, transparent);
-      color: var(--timeline-node-bg);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--timeline-node-bg);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
   }
 
   [data-lane] {

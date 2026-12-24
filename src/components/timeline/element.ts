@@ -1,3 +1,4 @@
+import uiCss from '../../shared/ui.css?inline';
 import css from './style.css?inline';
 import { createShadowRoot, defineElement, upgradeProperties } from '../../shared/element.ts';
 import { createApplyData, INVALID_DATA_HTML, type ApplyData } from '../../shared/invalidData.ts';
@@ -24,9 +25,10 @@ import {
   replayTime,
   type TimeSelection,
 } from './selection.ts';
+import { listenPinchZoom } from '../../shared/pinchZoom.ts';
 import { anchoredScroll, clampZoom } from '../../shared/zoom.ts';
-import { coversVisible, overflowingTicks, ticksIn, tickStep, type TickWindow } from './ticks.ts';
-import { maxZoomFor, ZOOM_STEP } from './zoom.ts';
+import { coversVisible, overflowingTicks, ticksIn, tickStep, type TickWindow } from '../../shared/ticks.ts';
+import { maxZoomFor, ZOOM_STEP } from '../../shared/axisZoom.ts';
 
 export const TIMELINE_TAG_NAME = 'timeline-view';
 
@@ -63,24 +65,24 @@ const SHELL_HTML =
   `<div data-root>` +
   `<div data-header>` +
   `<div data-title><slot name="title"></slot></div>` +
-  `<input type="search" data-search placeholder="Search" aria-label="Search nodes" autocomplete="off" spellcheck="false">` +
-  `<span data-highlight-field>` +
-  `<select data-highlight aria-label="Highlight" title="Highlight">` +
+  `<input type="search" data-search data-ui-field placeholder="Search" aria-label="Search nodes" autocomplete="off" spellcheck="false">` +
+  `<span data-highlight-field data-ui-select>` +
+  `<select data-highlight data-ui-field aria-label="Highlight" title="Highlight">` +
   `<option value="default">Default</option>` +
   `<option value="heatmap">Time heat-map</option>` +
   `</select>` +
   `</span>` +
   // Hidden with a single track: there is nothing to reorder
-  `<span data-sort-field>` +
-  `<select data-sort aria-label="Sort tracks" title="Sort tracks">` +
+  `<span data-sort-field data-ui-select>` +
+  `<select data-sort data-ui-field aria-label="Sort tracks" title="Sort tracks">` +
   `<option value="time">Sort by time</option>` +
   `<option value="duration">Sort by total duration</option>` +
   `</select>` +
   `</span>` +
-  `<div data-controls role="group" aria-label="Zoom">` +
-  `<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>` +
-  `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
-  `<button type="button" data-zoom="fit" aria-label="Fit to view">Fit</button>` +
+  `<div data-controls data-ui-group role="group" aria-label="Zoom">` +
+  `<button type="button" data-zoom="out" data-ui-button aria-label="Zoom out">\u2212</button>` +
+  `<button type="button" data-zoom="in" data-ui-button aria-label="Zoom in">+</button>` +
+  `<button type="button" data-zoom="fit" data-ui-button="text" aria-label="Fit to view">Fit</button>` +
   `</div>` +
   `</div>` +
   `<div data-scroll>` +
@@ -164,7 +166,7 @@ export class TimelineElement extends HTMLElement {
 
   constructor() {
     super();
-    this.#root = createShadowRoot(this, css, SHELL_HTML);
+    this.#root = createShadowRoot(this, uiCss + css, SHELL_HTML);
     this.#scroll = this.#root.querySelector('[data-scroll]')!;
     this.#bars = this.#root.querySelector('[data-bars]')!;
     this.#rulerViewport = this.#root.querySelector('[data-ruler-viewport]')!;
@@ -194,6 +196,10 @@ export class TimelineElement extends HTMLElement {
     this.#root.querySelector('[data-details-close]')!.addEventListener('click', () => this.#selectNode(null));
     this.#summary.addEventListener('click', (event) => this.#onSummaryClick(event.target));
     // Not passive: horizontal gestures are taken over (preventDefault) so they scroll from anywhere in the component
+    // Ctrl/cmd + wheel and trackpad pinch zoom continuously, keeping the time under the pointer in place
+    listenPinchZoom(this.#root.querySelector('[data-root]')!, (factor, clientX) => {
+      this.#applyZoom(this.#zoom * factor, clientX - this.#rulerViewport.getBoundingClientRect().left);
+    });
     this.#root.querySelector('[data-root]')!.addEventListener('wheel', (event) => this.#onWheel(event as WheelEvent), {
       passive: false,
     });
@@ -719,6 +725,7 @@ export class TimelineElement extends HTMLElement {
    * Horizontal gestures anywhere in the component drive the shared scroll instead; the sync mirrors it to every row.
    */
   #onWheel(event: WheelEvent): void {
+    if (event.ctrlKey || event.metaKey) return; // zoom (see listenPinchZoom)
     const viewport = this.#rulerViewport;
     if (viewport.scrollWidth <= viewport.clientWidth) return; // nothing to scroll: keep browser gestures
     const delta = horizontalWheelDelta(event, viewport.clientWidth);
@@ -734,7 +741,8 @@ export class TimelineElement extends HTMLElement {
     return width > 0 ? maxZoomFor(width) : Number.POSITIVE_INFINITY;
   }
 
-  #applyZoom(requested: number): void {
+  /** @param anchorPx viewport x that keeps its time in place (the pointer); the centre by default */
+  #applyZoom(requested: number, anchorPx?: number): void {
     const zoom = clampZoom(requested, 1, this.#maxZoom());
     if (zoom !== this.#zoom) {
       const viewport = this.#rulerViewport;
@@ -742,7 +750,7 @@ export class TimelineElement extends HTMLElement {
       this.#zoom = zoom;
       this.#scroll.style.setProperty('--zoom', String(zoom));
       if (before.content > 0) {
-        this.#scrollSync.scrollTo(anchoredScroll(before, viewport.scrollWidth));
+        this.#scrollSync.scrollTo(anchoredScroll(before, viewport.scrollWidth, anchorPx));
       }
     }
     this.#updateZoomButtons();

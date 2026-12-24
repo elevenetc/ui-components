@@ -1,3 +1,4 @@
+/** Zoom of a horizontal time axis (timeline, timeline compare): a multiplier of the content width. */
 export const ZOOM_STEP = 2;
 // Browsers stop laying out very wide elements reliably; same cap Pierre uses for its scroll spacer
 export const MAX_CONTENT_PX = 8_000_000;

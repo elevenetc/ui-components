@@ -1,0 +1,818 @@
+@layer base, theme, unsafe;
+
+@layer base {
+  :host {
+    /* Palette and controls from ui.css, shared with timeline-view and graph-view */
+    --compare-font: var(--ui-font);
+    --compare-small-font: 11px/1.2 system-ui, sans-serif;
+    --compare-title-font: var(--ui-heading-font);
+    --compare-fg: var(--ui-fg);
+    --compare-muted-fg: var(--ui-muted-fg);
+    --compare-panel-bg: var(--ui-panel-bg);
+    --compare-panel-border: var(--ui-border);
+    --compare-panel-padding: var(--ui-padding);
+    --compare-radius: var(--ui-radius);
+    /* The plot is recessed like the timeline's tracks */
+    --compare-plot-bg: var(--ui-inset-bg);
+    /* Pinned columns and header: see-through, the plot scrolling under them is blurred */
+    --compare-pinned-bg: color-mix(in srgb, var(--compare-plot-bg) 72%, transparent);
+    --compare-pinned-blur: 10px;
+    --compare-plot-radius: 8px;
+    --compare-line: var(--ui-border);
+    --compare-grid-line: color-mix(in srgb, var(--ui-border) 65%, transparent);
+    --compare-field-bg: var(--ui-field-bg);
+    --compare-control-size: var(--ui-control-size);
+    --compare-accent: var(--ui-accent);
+    --compare-bar-color: var(--compare-accent);
+    --compare-alert: var(--ui-alert);
+    --compare-up: var(--compare-alert);
+    --compare-down: light-dark(#2b8a3e, #69db7c);
+    --compare-warning-fg: var(--ui-warning-fg);
+    /* Group vs group: B bars take the source colour with the hue turned by this many degrees */
+    --compare-group-hue-shift: 40;
+    /* How much of the source colour the muted shades keep (Individual: group A bars) */
+    --compare-muted-mix: 38%;
+    --compare-bar-radius: var(--ui-control-radius);
+    /* Bar geometry as in the timeline: 40px bars, 3px around and between them */
+    --compare-bar-height: 40px;
+    --compare-padding: 3px;
+    --compare-gap: var(--compare-padding);
+    --compare-row-height: calc(var(--compare-bar-height) + 2 * var(--compare-padding));
+    --compare-label-width: 210px;
+    --compare-cell-width: 78px;
+    /* Aggregate has six narrower statistic columns */
+    --compare-stat-width: 58px;
+    /* Room at both plot ends, as the timeline's track padding */
+    --compare-plot-inset: var(--compare-padding);
+    /* Chart height before it scrolls vertically; the ruler, column headers and event names stay pinned */
+    --compare-max-height: 70vh;
+    --compare-bar-label-font: 12px/1 system-ui, sans-serif;
+    --compare-bar-fg: light-dark(#ffffff, #f5f7fa);
+    /* Events without an end: solid up to this share of the bar, then fading to this share of the colour */
+    --compare-open-solid: 30%;
+    --compare-open-fade: 0%;
+
+    /* Shared header controls (ui.css) follow the compare theming variables */
+    --control-font: var(--compare-font);
+    --control-size: var(--compare-control-size);
+    --control-radius: var(--compare-bar-radius);
+    --control-fg: var(--compare-muted-fg);
+    --control-accent: var(--compare-accent);
+    --control-field-bg: var(--compare-field-bg);
+    --control-field-fg: var(--compare-fg);
+    --control-field-border: var(--compare-panel-border);
+
+    display: block;
+    container: compare / inline-size;
+    color-scheme: light dark;
+    font: var(--compare-font);
+    color: var(--compare-fg);
+  }
+
+  [data-root] {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: var(--compare-panel-padding);
+    border: 1px solid var(--compare-panel-border);
+    border-radius: var(--compare-radius);
+    background: var(--compare-panel-bg);
+  }
+
+  /* Header row like the other components: title on the left, dropdowns and zoom on the right */
+  [data-header],
+  [data-toolbar] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  [data-run-field] {
+    flex: 0 1 var(--ui-field-width);
+  }
+
+  /* Segmented mode switch, drawn as one field */
+  [data-modes] {
+    box-sizing: border-box;
+    display: inline-flex;
+    height: var(--compare-control-size);
+    padding: 1px;
+    border: 1px solid var(--compare-panel-border);
+    border-radius: var(--compare-bar-radius);
+    background: var(--compare-field-bg);
+
+    & label {
+      position: relative;
+      display: flex;
+    }
+
+    & input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    & span {
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: calc(var(--compare-bar-radius) - 1px);
+      color: var(--compare-muted-fg);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    & span:hover {
+      color: var(--compare-accent);
+    }
+
+    & input:checked + span {
+      background: color-mix(in lab, var(--compare-accent) 18%, transparent);
+      color: var(--compare-fg);
+      font-weight: 600;
+    }
+
+    & input:focus-visible + span {
+      outline: 2px solid var(--compare-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  [data-cohort] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    & b {
+      color: var(--compare-accent);
+    }
+
+    & [data-count] {
+      color: var(--compare-muted-fg);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Group vs group: A in the source colour, B in the same colour with the hue turned */
+  [data-root][data-mode='groups'] {
+    [data-row] {
+      --group-a: var(--row-color, var(--compare-bar-color));
+      --group-b: oklch(from var(--group-a) l c calc(h + var(--compare-group-hue-shift)));
+    }
+
+    [data-tags] > :first-child {
+      color: var(--group-a);
+    }
+
+    [data-tags] > :last-child {
+      color: var(--group-b);
+    }
+
+    /* Half A, half B: the row compares the two groups (A above, as its bar) */
+    :is([data-dot], [data-chevron]) {
+      background: linear-gradient(var(--group-a) 50%, var(--group-b) 50%);
+    }
+
+    [data-bar='a'] {
+      background: var(--group-a);
+    }
+
+    [data-bar='b'] {
+      --row-color: var(--group-b);
+    }
+
+    [data-bar='a'] [data-bar-label] {
+      color: var(--compare-bar-fg);
+    }
+  }
+
+  /* Mode-specific controls */
+  [data-root]:not([data-mode='individual']) [data-run-field],
+  [data-root]:not([data-mode='groups']) :is([data-cohort='b'], [data-swap]) {
+    display: none;
+  }
+
+  /* Group picker (popover, top layer) */
+  [data-picker],
+  [data-issues] {
+    position: fixed;
+    inset: auto;
+    width: 320px;
+    max-height: min(460px, 80vh);
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--compare-panel-border);
+    border-radius: var(--compare-radius);
+    background: var(--compare-panel-bg);
+    color: var(--compare-fg);
+    font: var(--compare-font);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  }
+
+  [data-picker]:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  [data-picker-head] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+
+    & span {
+      color: var(--compare-muted-fg);
+    }
+  }
+
+  [data-presets] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    &:empty {
+      display: none;
+    }
+
+    & span {
+      color: var(--compare-muted-fg);
+    }
+  }
+
+  [data-picker-tools] {
+    display: flex;
+    gap: 6px;
+
+    & input {
+      flex: 1;
+    }
+  }
+
+  [data-picker-list] {
+    flex: 1;
+    min-height: 80px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+    border-top: 1px solid var(--compare-line);
+
+    & label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+
+    & label:hover {
+      background: color-mix(in srgb, var(--compare-accent) 8%, transparent);
+    }
+
+    & label > span:first-of-type {
+      flex: 1;
+    }
+  }
+
+  [data-also] {
+    padding: 0 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--compare-muted-fg) 20%, transparent);
+    color: var(--compare-muted-fg);
+    font: var(--compare-small-font);
+  }
+
+  [data-picker-empty] {
+    padding: 8px 2px;
+    color: var(--compare-muted-fg);
+  }
+
+  /* Header */
+  [data-header] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  [data-title] {
+    flex: 1;
+    min-width: 0;
+    font: var(--compare-title-font);
+  }
+
+  ::slotted(*) {
+    margin: 0;
+  }
+
+  /* Shown only while something is wrong; opens the list of issues */
+  [data-issues-button] {
+    color: var(--compare-warning-fg);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  [data-issues]:popover-open {
+    display: grid;
+    gap: 8px;
+  }
+
+  [data-issues-list] {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  /* Content: prompt, chart, invalid notice */
+  [data-content] {
+    position: relative;
+  }
+
+  [data-prompt] {
+    display: none;
+    margin: 0;
+    padding: 28px 16px;
+    border: 1px dashed var(--compare-panel-border);
+    border-radius: var(--compare-plot-radius);
+    color: var(--compare-muted-fg);
+    text-align: center;
+  }
+
+  [data-prompting] [data-prompt] {
+    display: block;
+  }
+
+  [data-prompting] [data-chart] {
+    display: none;
+  }
+
+  [data-invalid-message] {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--compare-row-height);
+    color: var(--compare-muted-fg);
+  }
+
+  [data-content][data-invalid] {
+    & [data-chart],
+    & [data-prompt] {
+      display: none;
+    }
+
+    & [data-invalid-message] {
+      display: flex;
+    }
+  }
+
+  [data-root] [inert] {
+    opacity: 0.5;
+  }
+
+  /* One horizontal scroller; the label column and the value columns are sticky inside it */
+  [data-chart] {
+    container-type: inline-size;
+    max-height: var(--compare-max-height);
+    overflow: auto;
+    /* No rubber-band bounce (macOS) at the horizontal ends: the plot must not detach from the pinned columns;
+       vertical stays default so the page still scrolls past the chart */
+    overscroll-behavior-x: none;
+    border: 1px solid var(--compare-panel-border);
+    border-radius: var(--compare-plot-radius);
+    background: var(--compare-plot-bg);
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  [data-grid] {
+    --zoom: 1;
+    --cells-width: calc(3 * var(--compare-cell-width));
+    /* 100cqi is the chart width: the plot fills what the sticky columns leave, times the zoom */
+    --plot-width: max(160px, 100cqi - var(--compare-label-width) - var(--cells-width));
+    display: grid;
+    grid-template-columns: var(--compare-label-width) calc(var(--plot-width) * var(--zoom)) var(--cells-width);
+    /* As wide as its tracks: a block-width grid would clip the zoomed plot instead of scrolling it */
+    width: max-content;
+    /* Labels that overhang the plot ends must not widen the scroll range */
+    overflow: clip;
+  }
+
+  /* The pinned columns carry the borders to the plot, so the borders stay while the plot scrolls under them */
+  [data-head-label],
+  [data-row-label] {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    border-right: 1px solid var(--compare-line);
+  }
+
+  [data-head-cells],
+  [data-cells] {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    border-left: 1px solid var(--compare-line);
+  }
+
+  :is([data-head-label], [data-head-cells], [data-ruler], [data-pin]) {
+    background: var(--compare-pinned-bg);
+    -webkit-backdrop-filter: blur(var(--compare-pinned-blur));
+    backdrop-filter: blur(var(--compare-pinned-blur));
+  }
+
+  /* One blurred backdrop per pinned column, behind all rows' labels and values: per-row backdrops would cut the blur
+     of a bar at each row border */
+  [data-pin] {
+    grid-row: 2;
+    position: sticky;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  [data-pin='left'] {
+    grid-column: 1;
+    left: 0;
+  }
+
+  [data-pin='right'] {
+    grid-column: 3;
+    right: 0;
+  }
+
+  /* Header row pinned on vertical scroll; its corners stay above both pinned columns */
+  [data-head-label],
+  [data-ruler],
+  [data-head-cells] {
+    top: 0;
+    border-bottom: 1px solid var(--compare-line);
+  }
+
+  [data-ruler] {
+    position: sticky;
+    z-index: 1;
+  }
+
+  [data-head-label],
+  [data-head-cells] {
+    z-index: 3;
+  }
+
+  [data-head-cells] {
+    display: flex;
+    align-items: center;
+  }
+
+  [data-root][data-mode='aggregate'] [data-grid] {
+    --cells-width: calc(6 * var(--compare-stat-width));
+  }
+
+  [data-root][data-mode='aggregate'] :is([data-columns], [data-cells]) {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  [data-columns] {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding-right: 12px;
+    color: var(--compare-muted-fg);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  [data-ruler] {
+    height: 34px;
+  }
+
+  [data-tick] {
+    position: absolute;
+    left: calc(var(--compare-plot-inset) + (100% - 2 * var(--compare-plot-inset)) * var(--x0) / var(--span));
+    bottom: 8px;
+    /* Label right of its tick, as in the timeline ruler, so the first one is not cut at the plot edge */
+    padding-left: 4px;
+    border-left: 1px solid var(--compare-grid-line);
+    line-height: 1;
+    color: var(--compare-muted-fg);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    /* At the plot start the label column's border is the tick */
+    &[data-start] {
+      border-left-color: transparent;
+    }
+
+    &[data-end] {
+      translate: -100% 0;
+      padding: 0 4px 0 0;
+      border-left: none;
+      border-right: 1px solid var(--compare-grid-line);
+    }
+  }
+
+  [data-rows] {
+    grid-row: 2;
+  }
+
+  [data-rows],
+  [data-row] {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  [data-row] {
+    height: var(--compare-row-height);
+    border-top: 1px solid var(--compare-line);
+    outline: none;
+    cursor: pointer;
+
+    &:hover > * {
+      background-color: color-mix(in srgb, var(--compare-accent) 5%, transparent);
+    }
+
+    &:focus-visible [data-row-label] {
+      box-shadow: inset 3px 0 0 var(--compare-accent);
+    }
+
+    &:focus-visible > * {
+      background-color: color-mix(in srgb, var(--compare-accent) 9%, transparent);
+    }
+
+    /* Selected: highlighted across the label, the plot and the values, so the line is easy to follow */
+    &[data-selected] > * {
+      background-color: color-mix(in srgb, var(--compare-accent) 16%, transparent);
+    }
+  }
+
+  [data-row-label] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0 10px 0 14px;
+  }
+
+  /* Lane: all events of a source. Collapsed it is one line like a timeline track, open it is a header of the same
+     height, so opening it doesn't move the row */
+  [data-row][data-lane][aria-expanded='true'] [data-tags] {
+    display: none;
+  }
+
+  /* Event names indented under their source's name */
+  [data-row][data-child] [data-row-label] {
+    padding-left: 49px;
+  }
+
+  /* Open/close triangle in the source colour; as wide as the dot, so names line up */
+  [data-chevron] {
+    flex: none;
+    width: 9px;
+    height: 10px;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    background: var(--row-color, var(--compare-bar-color));
+    transition: rotate 0.15s;
+
+    [aria-expanded='true'] > [data-row-label] > & {
+      rotate: 90deg;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  [data-dot] {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--row-color, var(--compare-bar-color));
+  }
+
+  [data-row-name] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-tags] {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 32px;
+    margin-left: auto;
+    font: 600 var(--compare-small-font);
+    color: var(--compare-muted-fg);
+  }
+
+  [data-cells] {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    padding-right: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  [data-cell][data-tone='alert'],
+  [data-cell][data-tone='up'] {
+    color: var(--compare-up);
+    font-weight: 600;
+  }
+
+  [data-cell][data-tone='fast'],
+  [data-cell][data-tone='down'] {
+    color: var(--compare-down);
+    font-weight: 600;
+  }
+
+  [data-cell][data-tone='muted'] {
+    color: var(--compare-muted-fg);
+  }
+
+  /* Plot cell: marks are positioned on the shared elapsed-time scale */
+  [data-plot] {
+    position: relative;
+    min-width: 0;
+
+    /* Grid lines: a repeating gradient phased to the first tick, so no element per line */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 var(--compare-plot-inset);
+      background: repeating-linear-gradient(
+        to right,
+        var(--compare-grid-line) calc(var(--grid-offset, 0%) - var(--grid-step, 100%)),
+        var(--compare-grid-line) calc(var(--grid-offset, 0%) - var(--grid-step, 100%) + 1px),
+        transparent calc(var(--grid-offset, 0%) - var(--grid-step, 100%) + 1px),
+        transparent var(--grid-offset, 0%)
+      );
+      /* No line at the very start: the label column's border is already there */
+      mask: linear-gradient(to right, transparent 1px, #000 1px);
+      pointer-events: none;
+    }
+  }
+
+  [data-bar],
+  [data-whisker] {
+    --left: calc(var(--compare-plot-inset) + (100% - 2 * var(--compare-plot-inset)) * var(--x0) / var(--span));
+    position: absolute;
+    left: var(--left);
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  [data-bar],
+  [data-whisker] {
+    box-sizing: border-box;
+  }
+
+  [data-whisker] {
+    width: max(2px, (100% - 2 * var(--compare-plot-inset)) * (var(--x1) - var(--x0)) / var(--span));
+  }
+
+  /* Each bar gives up half a gap on both sides, so touching bars end up one gap apart (as timeline nodes); sub-pixel
+     spans stay visible as a thin tick */
+  [data-bar] {
+    margin-left: calc(var(--compare-gap) / 2);
+    width: max(2px, (100% - 2 * var(--compare-plot-inset)) * (var(--x1) - var(--x0)) / var(--span) - var(--compare-gap));
+  }
+
+  [data-bar] {
+    /* Container for the label query; clip, not hidden, so the label can still stick to the chart's scrollport */
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    overflow: clip;
+    height: var(--compare-bar-height);
+    border-radius: var(--compare-bar-radius);
+    background: var(--row-color, var(--compare-bar-color));
+  }
+
+  [data-bar-label] {
+    position: sticky;
+    /* Right of the pinned event names, not under them */
+    left: var(--compare-label-width);
+    padding-inline: 6px;
+    color: var(--compare-bar-fg);
+    font: var(--compare-bar-label-font);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  [data-bar='a'] [data-bar-label] {
+    color: var(--compare-fg);
+  }
+
+  /* A bar too short for its duration shows none; the value columns still have it */
+  @container (max-width: 42px) {
+    [data-bar-label] {
+      visibility: hidden;
+    }
+  }
+
+  /* Two bars share the height of one, a gap apart */
+  [data-bar='a'],
+  [data-bar='b'] {
+    --pair-height: calc((var(--compare-bar-height) - var(--compare-gap)) / 2);
+    height: var(--pair-height);
+  }
+
+  [data-bar='a'] {
+    top: calc(50% - (var(--pair-height) + var(--compare-gap)) / 2);
+    background: color-mix(in srgb, var(--row-color, var(--compare-bar-color)) var(--compare-muted-mix), transparent);
+  }
+
+  [data-bar='b'] {
+    top: calc(50% + (var(--pair-height) + var(--compare-gap)) / 2);
+  }
+
+  /* No end: the colour fades out to the right, as timeline nodes without an end */
+  [data-bar][data-open] {
+    background: linear-gradient(
+      to right,
+      var(--row-color, var(--compare-bar-color)) var(--compare-open-solid),
+      color-mix(in srgb, var(--row-color, var(--compare-bar-color)) var(--compare-open-fade), transparent)
+    );
+  }
+
+  /* Through the middle of the bar, drawn behind it; a dot at each end */
+  [data-whisker] {
+    height: 6px;
+    background: linear-gradient(var(--row-color, var(--compare-bar-color)) 0 0) center / 100% 2px no-repeat;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--row-color, var(--compare-bar-color));
+    }
+
+    &::before {
+      left: -3px;
+    }
+
+    &::after {
+      right: -3px;
+    }
+
+    &[data-collapsed]::after {
+      display: none;
+    }
+  }
+
+  /* Screen-reader table */
+  [data-sr-table] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Narrow: the plot fills the view and the value columns follow it, reached by scrolling right; pinned, they would
+     leave the plot almost no room */
+  @container compare (max-width: 700px) {
+    [data-grid] {
+      --compare-label-width: 140px;
+      --plot-width: max(160px, 100cqi - var(--compare-label-width));
+      /* Read by the element to measure the visible plot */
+      --cells-pinned: 0;
+    }
+
+    [data-head-cells],
+    [data-cells] {
+      right: auto;
+    }
+
+    [data-row-label] {
+      gap: 6px;
+      padding-left: 10px;
+    }
+
+    [data-row][data-child] [data-row-label] {
+      padding-left: 37px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-row] > * {
+      transition: opacity 120ms, background-color 120ms;
+    }
+  }
+}

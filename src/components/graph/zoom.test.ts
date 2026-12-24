@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitZoom, MIN_ZOOM, wheelZoomFactor } from './zoom.ts';
+import { fitZoom, MIN_ZOOM } from './zoom.ts';
 
 describe('fitZoom', () => {
   it('shrinks to the tighter axis', () => {
@@ -14,18 +14,5 @@ describe('fitZoom', () => {
 
   it('falls back to 1 for empty content', () => {
     expect(fitZoom({ width: 100, height: 100 }, { width: 0, height: 0 })).toBe(1);
-  });
-});
-
-describe('wheelZoomFactor', () => {
-  it('zooms in on scroll up and out on scroll down, symmetrically', () => {
-    const up = wheelZoomFactor({ deltaY: -100, deltaMode: 0 });
-    const down = wheelZoomFactor({ deltaY: 100, deltaMode: 0 });
-    expect(up).toBeGreaterThan(1);
-    expect(up * down).toBeCloseTo(1);
-  });
-
-  it('converts line deltas to px', () => {
-    expect(wheelZoomFactor({ deltaY: 1, deltaMode: 1 })).toBeCloseTo(wheelZoomFactor({ deltaY: 16, deltaMode: 0 }));
   });
 });

@@ -23,7 +23,7 @@ export {
 } from './render.ts';
 export { revealScroll, summarizeTimeline, type RevealViewport, type TimelineSummary } from './summary.ts';
 export { formatDuration, type TimeFormatter } from './format.ts';
-export { niceStep, tickStep, ticksIn, type TickWindow } from './ticks.ts';
+export { niceStep, tickStep, ticksIn, type TickWindow } from '../../shared/ticks.ts';
 export {
   TIMELINE_TAG_NAME,
   TimelineElement,

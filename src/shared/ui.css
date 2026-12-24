@@ -1,0 +1,157 @@
+@layer base, theme, unsafe;
+
+/*
+ * Look shared by every component: palette, panel geometry and the header controls. Prepended to each component's
+ * stylesheet. Components default their own `--<component>-*` variables to the `--ui-*` palette and point the
+ * `--control-*` hooks at them, so their public theming variables keep working.
+ */
+@layer base {
+  :host {
+    --ui-font: 12px/1.2 system-ui, sans-serif;
+    --ui-heading-font: 600 14px/1.2 system-ui, sans-serif;
+    --ui-subheading-font: 500 12px/1.2 system-ui, sans-serif;
+    --ui-fg: light-dark(#1f2329, #e6e9ee);
+    /* Secondary text: ruler labels, placeholders, control glyphs */
+    --ui-muted-fg: light-dark(#6b7280, #9aa3ae);
+    --ui-subtle-fg: light-dark(#4b5563, #b4bcc6);
+    --ui-panel-bg: light-dark(#f8f9fb, #2a2f36);
+    --ui-border: light-dark(#d4d8de, #343a42);
+    /* Recessed areas on the panel: timeline tracks, compare plot */
+    --ui-inset-bg: light-dark(#eef0f3, #1f2329);
+    --ui-field-bg: light-dark(#ffffff, #1f2329);
+    --ui-accent: light-dark(#4c7cf0, #3d6ad6);
+    --ui-match-ring: light-dark(#f59f00, #ffd43b);
+    --ui-alert: light-dark(#e03131, #ff6b6b);
+    --ui-warning-fg: light-dark(#b25e09, #ffc078);
+    --ui-radius: 10px;
+    --ui-padding: 10px;
+    --ui-control-size: 24px;
+    --ui-control-radius: 4px;
+    /* Width of search fields and dropdowns in the header */
+    --ui-field-width: 180px;
+
+    --control-font: var(--ui-font);
+    --control-size: var(--ui-control-size);
+    --control-radius: var(--ui-control-radius);
+    --control-fg: var(--ui-muted-fg);
+    --control-accent: var(--ui-accent);
+    --control-field-bg: var(--ui-field-bg);
+    --control-field-fg: var(--ui-fg);
+    --control-field-border: var(--ui-border);
+  }
+
+  /* Group of icon buttons, e.g. zoom − + Fit */
+  [data-ui-group] {
+    flex: none;
+    display: flex;
+    gap: 2px;
+  }
+
+  /* Borderless icon button (zoom). `data-ui-button="text"` for a short word such as Fit */
+  [data-ui-button] {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    min-width: var(--control-size);
+    height: var(--control-size);
+    padding-inline: 4px;
+    border-radius: var(--control-radius);
+    color: var(--control-fg);
+    font: 16px/1 system-ui, sans-serif;
+    cursor: pointer;
+
+    &[data-ui-button='text'] {
+      padding-inline: 6px;
+      font: var(--control-font);
+      font-size: 11px;
+    }
+
+    &:hover:not(:disabled) {
+      background: color-mix(in lab, var(--control-accent) 18%, transparent);
+      color: var(--control-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--control-accent);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* Bordered field: search input, dropdown, or a button that opens a picker */
+  [data-ui-field] {
+    box-sizing: border-box;
+    min-width: 0;
+    height: var(--control-size);
+    margin: 0;
+    padding-inline: 8px;
+    border: 1px solid var(--control-field-border);
+    border-radius: var(--control-radius);
+    background: var(--control-field-bg);
+    color: var(--control-field-fg);
+    font: var(--control-font);
+
+    &::placeholder {
+      color: var(--control-fg);
+    }
+
+    &:is(button) {
+      cursor: pointer;
+    }
+
+    &:is(button):hover:not(:disabled),
+    &[aria-pressed='true'] {
+      border-color: var(--control-accent);
+    }
+
+    &[aria-pressed='true'] {
+      background: color-mix(in lab, var(--control-accent) 14%, var(--control-field-bg));
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--control-accent);
+      outline-offset: -1px;
+    }
+  }
+
+  /* Wraps a select: a select can't hold the chevron pseudo-element, and the native arrow sits flush to the edge */
+  [data-ui-select] {
+    flex: 0 1 var(--ui-field-width);
+    min-width: 0;
+    position: relative;
+    display: flex;
+
+    /* Chevron in the field's text colour, inset like the text */
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      width: 5px;
+      height: 5px;
+      border-right: 1.5px solid var(--control-fg);
+      border-bottom: 1.5px solid var(--control-fg);
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    & > select {
+      flex: 1;
+      appearance: none;
+      /* Room for the chevron, with the same inset on the right as the text has on the left */
+      padding-right: 26px;
+      /* Muted like the search placeholder: the mode is a secondary control */
+      color: var(--control-fg);
+      cursor: pointer;
+    }
+  }
+}

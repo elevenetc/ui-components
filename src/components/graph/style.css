@@ -2,20 +2,20 @@
 
 @layer base {
   :host {
-    --graph-font: 12px/1.2 system-ui, sans-serif;
+    --graph-font: var(--ui-font);
     /* Same panel as the timeline, so the two read as one set side by side */
-    --graph-bg: light-dark(#f8f9fb, #2a2f36);
-    --graph-border: light-dark(#d4d8de, #343a42);
-    --graph-radius: 10px;
+    --graph-bg: var(--ui-panel-bg);
+    --graph-border: var(--ui-border);
+    --graph-radius: var(--ui-radius);
     /* Viewport height. Unset: the diagram's natural (zoom 1) height, up to the max; zoom never resizes the viewport */
     --graph-max-height: 70vh;
 
     /* Inset on the panel like the timeline's track and search field */
-    --graph-node-bg: light-dark(#ffffff, #1f2329);
-    --graph-node-fg: light-dark(#1f2329, #e6e9ee);
+    --graph-node-bg: var(--ui-field-bg);
+    --graph-node-fg: var(--ui-fg);
     --graph-node-border: light-dark(#9aa3ae, #59626d);
     /* Node shape, text, rings and dimming match the timeline's nodes: in the combined view a node is the same event */
-    --graph-node-radius: 4px;
+    --graph-node-radius: var(--ui-control-radius);
     --graph-node-font: 12px/1 system-ui, sans-serif;
     /* Nodes with a `color` (group or node): filled like timeline nodes */
     --graph-node-colored-fg: light-dark(#ffffff, #f5f7fa);
@@ -41,28 +41,28 @@
     --graph-edge-label-fg: light-dark(#4b5360, #a3abb5);
 
     /* Group titles match the timeline's track subtitles: a group is a track in the combined view */
-    --graph-title-font: 500 12px/1.2 system-ui, sans-serif;
-    --graph-title-fg: light-dark(#4b5563, #b4bcc6);
+    --graph-title-font: var(--ui-subheading-font);
+    --graph-title-fg: var(--ui-subtle-fg);
 
     --graph-badge-size: 18px;
     --graph-badge-bg: light-dark(#6b7280, #8b949e);
     --graph-badge-fg: #ffffff;
 
     /* Header row: title slot on the left, search and zoom controls on the right */
-    --graph-header-padding: 10px;
-    --graph-heading-font: 600 14px/1.2 system-ui, sans-serif;
-    --graph-heading-fg: light-dark(#1f2329, #e6e9ee);
+    --graph-header-padding: var(--ui-padding);
+    --graph-heading-font: var(--ui-heading-font);
+    --graph-heading-fg: var(--ui-fg);
     /* Zoom buttons, dropdown text and placeholder: secondary, like the timeline's ruler text */
-    --graph-control-fg: light-dark(#6b7280, #9aa3ae);
-    --graph-control-size: 24px;
-    --graph-accent: light-dark(#4c7cf0, #3d6ad6);
+    --graph-control-fg: var(--ui-muted-fg);
+    --graph-control-size: var(--ui-control-size);
+    --graph-accent: var(--ui-accent);
 
     /* Search field and its effect on the diagram */
-    --graph-search-width: 180px;
-    --graph-search-bg: light-dark(#ffffff, #1f2329);
+    --graph-search-width: var(--ui-field-width);
+    --graph-search-bg: var(--ui-field-bg);
     --graph-search-fg: var(--graph-heading-fg);
     --graph-search-border: var(--graph-border);
-    --graph-node-match-ring: light-dark(#f59f00, #ffd43b);
+    --graph-node-match-ring: var(--ui-match-ring);
     --graph-dimmed-opacity: 0.3;
     --graph-select-width: var(--graph-search-width);
 
@@ -72,6 +72,15 @@
     --graph-heatmap-hot: light-dark(#e03131, #f03e3e);
     /* The default match ring is amber, invisible on mid-heat nodes: blue is outside the green-red scale */
     --graph-heatmap-match-ring: light-dark(#1c7ed6, #4dabf7);
+
+    /* Shared header controls (ui.css) follow the graph's theming variables */
+    --control-font: var(--graph-font);
+    --control-size: var(--graph-control-size);
+    --control-fg: var(--graph-control-fg);
+    --control-accent: var(--graph-accent);
+    --control-field-bg: var(--graph-search-bg);
+    --control-field-fg: var(--graph-search-fg);
+    --control-field-border: var(--graph-search-border);
 
     display: block;
     color-scheme: light dark;
@@ -109,73 +118,15 @@
 
   [data-search] {
     flex: 0 1 var(--graph-search-width);
-    min-width: 0;
-    box-sizing: border-box;
-    height: var(--graph-control-size);
-    margin: 0;
-    padding-inline: 8px;
-    border: 1px solid var(--graph-search-border);
-    border-radius: 4px;
-    background: var(--graph-search-bg);
-    color: var(--graph-search-fg);
-    font: var(--graph-font);
+  }
 
-    &::placeholder {
-      color: var(--graph-control-fg);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--graph-accent);
-      outline-offset: -1px;
-    }
+  [data-highlight-field] {
+    flex-basis: var(--graph-select-width);
   }
 
   :host([hide-search]) [data-search],
   :host([hide-highlight]) [data-highlight-field] {
     display: none;
-  }
-
-  /* Wraps the select: a select can't hold the chevron pseudo-element, and the native arrow sits flush to the edge */
-  [data-highlight-field] {
-    flex: 0 1 var(--graph-select-width);
-    min-width: 0;
-    position: relative;
-    display: flex;
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      right: 10px;
-      width: 5px;
-      height: 5px;
-      border-right: 1.5px solid var(--graph-control-fg);
-      border-bottom: 1.5px solid var(--graph-control-fg);
-      transform: translateY(-70%) rotate(45deg);
-      pointer-events: none;
-    }
-  }
-
-  [data-highlight] {
-    flex: 1;
-    min-width: 0;
-    box-sizing: border-box;
-    height: var(--graph-control-size);
-    margin: 0;
-    padding: 0 26px 0 8px;
-    appearance: none;
-    border: 1px solid var(--graph-search-border);
-    border-radius: 4px;
-    background: var(--graph-search-bg);
-    /* Muted like the search placeholder: the mode is a secondary control */
-    color: var(--graph-control-fg);
-    font: var(--graph-font);
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--graph-accent);
-      outline-offset: -1px;
-    }
   }
 
   /* Shown instead of the diagram when the last spec or data was rejected (see the console) */
@@ -440,12 +391,6 @@
     font: 700 9px/1 system-ui, sans-serif;
   }
 
-  [data-controls] {
-    flex: none;
-    display: flex;
-    gap: 2px;
-  }
-
   /* Search: matches get a ring, the rest fade out; edges stay only between two matches */
   /* After colours and states: the heat wins; muted nodes keep the heat and fade out, like the timeline's pending nodes.
      --heat (0..1) is rendered on every node with a duration, so switching needs no re-render.
@@ -490,39 +435,6 @@
     [data-edge-label],
     [data-group-title] {
       transition: opacity 120ms;
-    }
-  }
-
-  [data-zoom] {
-    all: unset;
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    min-width: var(--graph-control-size);
-    height: var(--graph-control-size);
-    padding-inline: 4px;
-    border-radius: 4px;
-    color: var(--graph-control-fg);
-    font: 16px/1 system-ui, sans-serif;
-    cursor: pointer;
-
-    &[data-zoom='fit'] {
-      font-size: 11px;
-    }
-
-    &:hover:not(:disabled) {
-      background: color-mix(in lab, var(--graph-accent) 18%, transparent);
-      color: var(--graph-accent);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--graph-accent);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: default;
     }
   }
 }

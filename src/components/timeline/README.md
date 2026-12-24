@@ -22,7 +22,7 @@ document.body.append(timeline);
 | `nodes`                      | Shorthand for a single track                                                             |
 | `formatTime(offset, value)`  | Node start/end and ruler labels. The default treats values as seconds (`m:ss`)          |
 | `timeUnit`                   | Seconds per value unit (default `1`; `0.001` for ms), so ruler steps are round durations |
-| `zoom`, `zoomIn()`, `zoomOut()` | Content width multiplier (×2 steps, capped at 8M px content)                          |
+| `zoom`, `zoomIn()`, `zoomOut()` | Content width multiplier (×2 steps, capped at 8M px content). Ctrl/⌘ + wheel and trackpad pinch zoom continuously at the pointer (one update per frame) |
 | `fit()`                         | Resets zoom to 1: the whole timeline fits the viewport. The Fit button calls it       |
 | `selectedTime`               | Absolute pinned time or `null`. Setting a number pins the time cursor there             |
 | `timeselect` event           | `detail: { time: number \| null }`. Fired when a press pins, a press or drag moves, or a click releases the cursor |
@@ -203,10 +203,8 @@ Set these CSS variables on the host:
 | File            | Role                                                                  |
 |-----------------|-----------------------------------------------------------------------|
 | `model.ts`      | `composeTimeline`: shared origin and span, per-track items             |
-| `ticks.ts`      | Ruler tick step, visible tick window                                   |
 | `render.ts`     | Layout → `{ bars, ruler }` HTML strings; ticks, node details and summary → HTML |
 | `collisions.ts` | Pure decisions over measured rects: hide, merge, node times fit       |
-| `zoom.ts`       | Zoom limits and scroll anchoring                                      |
 | `selection.ts`  | Time cursor state transitions, pointer x → time                       |
 | `nodeSelection.ts` | Node selection toggle and validation                               |
 | `summary.ts`    | Totals, longest/shortest node, scroll that reveals a node             |

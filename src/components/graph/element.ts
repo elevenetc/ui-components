@@ -1,3 +1,4 @@
+import uiCss from '../../shared/ui.css?inline';
 import css from './style.css?inline';
 import { createShadowRoot, defineElement, upgradeProperties } from '../../shared/element.ts';
 import { createApplyData, INVALID_DATA_HTML, type ApplyData } from '../../shared/invalidData.ts';
@@ -9,7 +10,8 @@ import { renderGraphHtml } from './render.ts';
 import { matchGraph, NO_MATCHES, type GraphSearchMatches } from './search.ts';
 import { hasNode, isClick, nodeInLayout, toggleNode } from './selection.ts';
 import { morphInnerHtml } from './morph.ts';
-import { fitZoom, MAX_ZOOM, MIN_ZOOM, wheelZoomFactor, ZOOM_STEP } from './zoom.ts';
+import { listenPinchZoom } from '../../shared/pinchZoom.ts';
+import { fitZoom, MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from './zoom.ts';
 
 export const GRAPH_TAG_NAME = 'graph-view';
 
@@ -18,17 +20,17 @@ const SHELL_HTML =
   `<div data-root>` +
   `<div data-header>` +
   `<div data-title><slot name="title"></slot></div>` +
-  `<input type="search" data-search placeholder="Search" aria-label="Search nodes" autocomplete="off" spellcheck="false">` +
-  `<span data-highlight-field>` +
-  `<select data-highlight aria-label="Highlight" title="Highlight">` +
+  `<input type="search" data-search data-ui-field placeholder="Search" aria-label="Search nodes" autocomplete="off" spellcheck="false">` +
+  `<span data-highlight-field data-ui-select>` +
+  `<select data-highlight data-ui-field aria-label="Highlight" title="Highlight">` +
   `<option value="default">Default</option>` +
   `<option value="heatmap">Time heat-map</option>` +
   `</select>` +
   `</span>` +
-  `<div data-controls role="group" aria-label="Zoom">` +
-  `<button type="button" data-zoom="out" aria-label="Zoom out">−</button>` +
-  `<button type="button" data-zoom="in" aria-label="Zoom in">+</button>` +
-  `<button type="button" data-zoom="fit" aria-label="Fit to view">Fit</button>` +
+  `<div data-controls data-ui-group role="group" aria-label="Zoom">` +
+  `<button type="button" data-zoom="out" data-ui-button aria-label="Zoom out">−</button>` +
+  `<button type="button" data-zoom="in" data-ui-button aria-label="Zoom in">+</button>` +
+  `<button type="button" data-zoom="fit" data-ui-button="text" aria-label="Fit to view">Fit</button>` +
   `</div>` +
   `</div>` +
   `<div data-viewport><div data-content></div></div>` +
@@ -81,7 +83,7 @@ export class GraphElement extends HTMLElement {
 
   constructor() {
     super();
-    this.#root = createShadowRoot(this, css, SHELL_HTML);
+    this.#root = createShadowRoot(this, uiCss + css, SHELL_HTML);
     this.#viewport = this.#root.querySelector('[data-viewport]')!;
     this.#content = this.#root.querySelector('[data-content]')!;
     this.#zoomOutButton = this.#root.querySelector('[data-zoom="out"]')!;
@@ -99,8 +101,8 @@ export class GraphElement extends HTMLElement {
     );
     this.#highlightSelect.addEventListener('change', () => this.#onHighlightChange());
     this.#content.setAttribute('data-highlight-mode', this.#highlight);
-    // Not passive: ctrl/cmd + wheel (and trackpad pinch, which browsers report as ctrl + wheel) zooms instead
-    this.#viewport.addEventListener('wheel', (event) => this.#onWheel(event), { passive: false });
+    // Ctrl/cmd + wheel and trackpad pinch zoom at the pointer; a plain wheel scrolls natively
+    listenPinchZoom(this.#viewport, (factor, clientX, clientY) => this.#onPinchZoom(factor, clientX, clientY));
     this.#viewport.addEventListener('pointerdown', (event) => this.#onPointerDown(event));
     this.#viewport.addEventListener('pointermove', (event) => this.#onPointerMove(event));
     this.#viewport.addEventListener('pointerup', (event) => {
@@ -333,12 +335,10 @@ export class GraphElement extends HTMLElement {
     this.#zoomInButton.disabled = this.#zoom >= MAX_ZOOM;
   }
 
-  #onWheel(event: WheelEvent): void {
-    if (!event.ctrlKey && !event.metaKey) return; // plain wheel scrolls natively
-    event.preventDefault();
+  #onPinchZoom(factor: number, clientX: number, clientY: number): void {
     const rect = this.#viewport.getBoundingClientRect();
     this.#pendingFit = false;
-    this.#applyZoom(this.#zoom * wheelZoomFactor(event), { x: event.clientX - rect.left, y: event.clientY - rect.top });
+    this.#applyZoom(this.#zoom * factor, { x: clientX - rect.left, y: clientY - rect.top });
   }
 
   // Drag to pan with the mouse; touch and pen already pan natively through overflow scrolling

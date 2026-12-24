@@ -10,12 +10,13 @@ with Vite. Local use only; publishing is out of scope.
 ```
 src/
   components/<name>/   one folder per component: model, render, element, style.css, tests, README.md, index.ts
-  shared/              code used by 2+ components (shadow root setup, scroll sync, wheel, measuring, html escape, search query, colour check, highlight and heat, invalid data notice)
+  shared/              code used by 2+ components (ui.css: shared palette and controls, shadow root setup, scroll sync, wheel, pinch zoom, time-axis zoom and ruler ticks, measuring, html escape, search query, colour check, highlight and heat, invalid data notice)
   index.ts             re-exports every component
 demo/
   main.ts              tab shell; ?tab=<id> selects the page
   tabs.ts              tab registry
   <name>/page.ts       exports mount(container); <name>/cases.ts holds the demo cases
+  shared/delivery.ts   food-delivery example shared by the demo tabs (graph spec, event sources, order generator)
 docs/                  guidelines
 ```
 

@@ -47,6 +47,10 @@ light-DOM `slot` children, never portals.
 ## Styling
 
 - Layers: `@layer base, theme, unsafe;`. Everything themeable is a `--<component>-*` CSS variable on `:host`.
+- One look for all components: `shared/ui.css` holds the palette (`--ui-*`) and the header controls
+  (`data-ui-button`, `data-ui-field`, `data-ui-select`, `data-ui-group`). Each element prepends it to its own stylesheet
+  (`uiCss + css`), defaults its `--<component>-*` variables to `--ui-*`, and points the `--control-*` hooks at its own
+  variables. New components reuse these hooks instead of styling their own buttons and fields.
 - Use `light-dark()` for colours and `color-mix()` for derived shades.
 - Keep geometry in CSS: positions are percentages computed from CSS variables (`var(--offset) / var(--total) * 100%`), so zoom
   and resize need no re-render.
@@ -68,7 +72,8 @@ Some decisions need rendered pixels: collisions, label overlap, whether somethin
 
 ## Scrolling and zoom
 
-- Zoom is a CSS variable that multiplies the content width. Anchor the viewport centre when it changes.
+- Zoom is a CSS variable that multiplies the content width. Anchor the viewport centre when it changes, or the pointer
+  for Ctrl/⌘ + wheel and trackpad pinch (`listenPinchZoom` folds them into one update per frame).
 - Cap content at **8,000,000 px**. Larger elements are unreliable in browsers.
 - Keep fixed chrome (frames, rounded corners) outside the scrollers. Clip scrolling content with a rounded, inset
   scroller.
