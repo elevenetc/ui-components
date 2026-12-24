@@ -3,3 +3,11 @@ dist
 .idea
 local
 .playwright-cli
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+coverage
+*.tsbuildinfo
+.claude/settings.local.json
