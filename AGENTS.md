@@ -1,7 +1,7 @@
 # AGENTS.md
 
 A repo of reusable, framework-free UI components: custom elements with shadow DOM, written in TypeScript and built
-with Vite. Local use only; publishing is out of scope.
+with Vite. The package is not published to npm.
 
 **Read `docs/component-guidelines.md` before building or changing a component.** It defines the architecture.
 
